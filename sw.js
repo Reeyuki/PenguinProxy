@@ -2,6 +2,7 @@ const swPath = self.location.pathname;
 const basePath = swPath.substring(0, swPath.lastIndexOf("/") + 1);
 self.basePath = self.basePath || basePath;
 
+
 self.$scramjet = {
   files: {
     wasm: "https://cdn.jsdelivr.net/gh/Destroyed12121/Staticsj@main/JS/scramjet.wasm.wasm",
