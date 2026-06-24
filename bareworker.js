@@ -3,10 +3,17 @@
   const e = MessagePort.prototype.postMessage;
   let t = null;
   function a(e, t, a) {
-    (console.error(`error while processing '${a}': `, t), e.postMessage({ type: "error", error: t }));
+    (console.error(`error while processing '${a}': `, t),
+      e.postMessage({ type: "error", error: t }));
   }
   async function n(a, n, s) {
-    const o = await s.request(new URL(a.fetch.remote), a.fetch.method, a.fetch.body, a.fetch.headers, null);
+    const o = await s.request(
+      new URL(a.fetch.remote),
+      a.fetch.method,
+      a.fetch.body,
+      a.fetch.headers,
+      null,
+    );
     if (
       !(function () {
         if (null === t) {
@@ -36,7 +43,7 @@
   function c() {
     return new Error("there are no bare clients", {
       cause:
-        "No BareTransport was set. Try creating a BareMuxConnection and calling `setTransport()` or `setManualTransport()` on it before using BareClient."
+        "No BareTransport was set. Try creating a BareMuxConnection and calling `setTransport()` or `setManualTransport()` on it before using BareClient.",
     });
   }
   function r(t, a) {
@@ -55,7 +62,8 @@
         try {
           const t = async function () {}.constructor;
           if ("bare-mux-remote" === i.client.function)
-            ((s = i.client.args[0]), (o = `bare-mux-remote (${i.client.args[1]})`));
+            ((s = i.client.args[0]),
+              (o = `bare-mux-remote (${i.client.args[1]})`));
           else
             try {
               const e = new t(i.client.function),
@@ -96,20 +104,28 @@
                 },
                 (a) => {
                   a instanceof ArrayBuffer
-                    ? e.call(t.websocket.channel, { type: "message", args: [a] }, [a])
-                    : e.call(t.websocket.channel, { type: "message", args: [a] });
+                    ? e.call(
+                        t.websocket.channel,
+                        { type: "message", args: [a] },
+                        [a],
+                      )
+                    : e.call(t.websocket.channel, {
+                        type: "message",
+                        args: [a],
+                      });
                 },
                 (a, n) => {
                   e.call(t.websocket.channel, { type: "close", args: [a, n] });
                 },
                 (a) => {
                   e.call(t.websocket.channel, { type: "error", args: [a] });
-                }
+                },
               );
               ((t.websocket.channel.onmessage = (e) => {
                 "data" === e.data.type
                   ? s(e.data.data)
-                  : "close" === e.data.type && o(e.data.closeCode, e.data.closeReason);
+                  : "close" === e.data.type &&
+                    o(e.data.closeCode, e.data.closeReason);
               }),
                 e.call(a, { type: "websocket" }));
             })(i, l, s));
