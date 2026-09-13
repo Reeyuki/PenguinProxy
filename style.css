@@ -1,3 +1,18 @@
+:focus-visible,
+.settings-tab:focus,
+.sidebar-btn:focus,
+.theme-card:focus,
+.theme-btn:focus,
+.wisp-option:focus,
+.wallpaper-item:focus,
+.tab:focus,
+.nav-btn-group button:focus,
+.nav-action-group button:focus,
+#controls-slot button:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 :root {
   --bg: #061212;
   --surface: #0a1a1a;
@@ -1165,6 +1180,25 @@ input.bar::placeholder {
   border: none;
 }
 
+.movies-view {
+  width: 100%;
+  height: 100%;
+  display: none;
+  background: var(--bg);
+  position: relative;
+}
+
+.movies-view.active {
+  display: block;
+  animation: viewIn 0.25s ease;
+}
+
+.movies-view iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+}
+
 .settings-view {
   width: 100%;
   height: 100%;
@@ -1295,11 +1329,11 @@ input.bar::placeholder {
 @keyframes viewIn {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    filter: blur(8px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    filter: blur(0);
   }
 }
 
@@ -1354,6 +1388,116 @@ input.bar::placeholder {
   border-color: var(--accent);
   color: var(--accent);
   background: rgba(0, 229, 255, 0.05);
+}
+
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.theme-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 8px 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius-md) + 2px);
+  cursor: pointer;
+  font-family: var(--font-sans);
+  text-align: center;
+  appearance: none;
+  -webkit-appearance: none;
+  min-width: 0;
+  overflow: hidden;
+  transition: border-color var(--transition-fast), transform var(--transition-fast),
+    box-shadow var(--transition-fast), background var(--transition-fast);
+}
+
+.theme-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    120% 80% at 50% 0%,
+    color-mix(in srgb, var(--sw-accent) 18%, transparent),
+    transparent 70%
+  );
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+  pointer-events: none;
+}
+
+.theme-card:hover {
+  border-color: var(--border-light);
+  transform: translateY(-3px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+}
+
+.theme-card:hover::before {
+  opacity: 1;
+}
+
+.theme-card:active {
+  transform: translateY(-1px) scale(0.98);
+}
+
+.theme-card.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), 0 0 18px color-mix(in srgb, var(--sw-accent) 35%, transparent);
+}
+
+.theme-card.active::before {
+  opacity: 1;
+}
+
+.theme-card.active::after {
+  content: "\2713";
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--accent);
+  background: var(--bg);
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  width: 16px;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+}
+
+.theme-preview {
+  position: relative;
+  height: 36px;
+  border-radius: var(--radius-md);
+  background: var(--sw-accent);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.theme-card-name {
+  position: relative;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+  text-align: center;
+  text-transform: capitalize;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.theme-card:hover .theme-card-name,
+.theme-card.active .theme-card-name {
+  color: var(--text);
 }
 
 .settings-card-wide {
@@ -1504,4 +1648,306 @@ input.bar::placeholder {
   color: var(--text-dim);
   font-family: var(--font-mono);
   margin-top: 4px;
+}
+
+/* --- Custom background + custom colors --- */
+#custom-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+
+#custom-bg-tint {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+
+#custom-bg-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+html[data-custom-bg] html,
+html[data-custom-bg] body,
+html[data-custom-bg] #app,
+html[data-custom-bg] .browser-container,
+html[data-custom-bg] .tabs,
+html[data-custom-bg] .nav,
+html[data-custom-bg] .simple-view,
+html[data-custom-bg] .iframe-container,
+html[data-custom-bg] .home-view,
+html[data-custom-bg] .games-view,
+html[data-custom-bg] .movies-view,
+html[data-custom-bg] .settings-view {
+  background: transparent;
+}
+
+.color-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.color-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.color-field label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.color-field input[type="color"] {
+  width: 100%;
+  height: 34px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+}
+
+.file-input {
+  flex: 1;
+  height: 42px;
+  padding: 0;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  cursor: pointer;
+  overflow: hidden;
+  transition: border-color var(--transition-fast);
+}
+
+.file-input:hover {
+  border-color: var(--border-light);
+}
+
+.file-input::file-selector-button {
+  height: 100%;
+  margin-right: 10px;
+  padding: 0 14px;
+  border: none;
+  border-right: 1px solid var(--border-light);
+  background: var(--surface-hover);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.file-input::file-selector-button:hover {
+  background: var(--surface-active);
+  color: var(--accent);
+}
+
+.bg-add-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 18px;
+  background: var(--surface);
+  border: 1px dashed var(--border-light);
+  border-radius: var(--radius-md);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.bg-add-btn:hover {
+  background: var(--surface-hover);
+  border-color: var(--accent-dim);
+  color: var(--accent);
+}
+
+.wallpaper-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+#settings-wallpaper-presets {
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+}
+
+.wallpaper-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius-md) + 2px);
+  cursor: pointer;
+  min-width: 0;
+  transition: border-color var(--transition-fast), transform var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.wallpaper-item:hover {
+  border-color: var(--border-light);
+  transform: translateY(-2px);
+}
+
+.wallpaper-item.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), 0 0 14px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.wallpaper-item.active::after {
+  content: "\2713";
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--accent);
+  background: var(--bg);
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  width: 16px;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  z-index: 2;
+}
+
+.wallpaper-thumb {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wallpaper-thumb img,
+.wallpaper-thumb video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.wallpaper-thumb.none {
+  border: 1px dashed var(--border-light);
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 20px;
+}
+
+.wallpaper-play {
+  position: absolute;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 16px;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+
+.wallpaper-name {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wallpaper-item:hover .wallpaper-name,
+.wallpaper-item.active .wallpaper-name {
+  color: var(--text);
+}
+
+.wallpaper-delete {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 20px;
+  height: 20px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-active);
+  border: 1px solid var(--border-light);
+  border-radius: 50%;
+  color: var(--text-muted);
+  font-size: 10px;
+  cursor: pointer;
+  z-index: 3;
+}
+
+.wallpaper-item:hover .wallpaper-delete {
+  display: flex;
+}
+
+.wallpaper-delete:hover {
+  background: var(--error);
+  border-color: var(--error);
+  color: #fff;
+}
+
+/* --- Custom scrollbar --- */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-light) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--border-light);
+  border-radius: 4px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-dim);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
 }

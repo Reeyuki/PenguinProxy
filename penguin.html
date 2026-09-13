@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Penguin</title>
+    <link rel="icon" href="logo.webp" type="image/webp" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="themes.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <script
+      src="https://cdn.jsdelivr.net/gh/Destroyed12121/Staticsj@main/JS/scramjet.all.js"
+      defer
+    ></script>
+    <script src="https://cdn.jsdelivr.net/npm/magic-snowflakes@latest/dist/snowflakes.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script type="module">
+      import * as BareMux from "https://cdn.jsdelivr.net/npm/@mercuryworkshop/bare-mux/dist/index.mjs";
+      window.BareMux = BareMux;
+    </script>
+    <script defer src="script.js"></script>
+    <link rel="canonical" href="https://tickles.store/reactive" />
+  </head>
+
+  <body>
+    <div id="app"></div>
+
+    <div class="announce-overlay" id="announceOverlay">
+      <div class="announce-panel">
+        <div class="announce-header">
+          <div class="title">🐧 Penguin's Game</div>
+          <div class="subtitle">🌙 Midnight Update Center</div>
+        </div>
+        <div class="announce-body">
+          <div class="announce-card">
+            <h2 id="announceTitle">🎮 Games Coming Soon</h2>
+            <p id="announceText">Loading...</p>
+          </div>
+        </div>
+        <div class="announce-footer">
+          <button class="announce-btn prev" onclick="announcePrev()">
+            ⬅ Prev
+          </button>
+          <button class="announce-btn next" onclick="announceNext()">
+            Next ➡
+          </button>
+          <button class="announce-btn exit" onclick="announceClose()">
+            ✖ Exit
+          </button>
+          <div class="announce-counter" id="announceCounter"></div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

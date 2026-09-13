@@ -1,4 +1,5 @@
 const DEFAULT_WISP = "wss://anura.pro/";
+const REEYUKI_WISP = "wss://hurt-agata-liventcord-api-7072e9a6.koyeb.app/";
 const WISP_SERVERS = [
   { name: "Anura's Wisp", url: "wss://anura.pro/" },
   {
@@ -6,6 +7,7 @@ const WISP_SERVERS = [
     url: "wss://hurt-agata-liventcord-api-7072e9a6.koyeb.app/",
   },
   { name: "Reeyuki Wisp 2", url: "wss://reeyukiwisp.onrender.com/" },
+  { name: "Mercury Workshop", url: "wss://wisp.mercurywork.shop/" },
 ];
 
 const urlParams = new URLSearchParams(window.location.search);
@@ -32,6 +34,41 @@ let tabs = [];
 let activeTabId = null;
 let nextTabId = 1;
 let snowInstance = null;
+
+let appBasePath = "";
+let bareMuxConnection = null;
+
+const APP_WISP_URLS = [REEYUKI_WISP];
+const APP_DOMAINS = ["aether.bar", "hianime", "shittify"];
+
+function isAppUrl(url) {
+  const u = String(url || "").toLowerCase();
+  return APP_DOMAINS.some((d) => u.includes(d));
+}
+
+function wispForUrl(url) {
+  if (isAppUrl(url)) return REEYUKI_WISP;
+  return localStorage.getItem("proxServer") || DEFAULT_WISP;
+}
+
+async function ensureWispForUrl(url) {
+  const wisp = wispForUrl(url);
+  if (!bareMuxConnection) return;
+  try {
+    await bareMuxConnection.setTransport(
+      "https://cdn.jsdelivr.net/npm/@mercuryworkshop/epoxy-transport@2.1.28/dist/index.mjs",
+      [{ wisp }],
+    );
+  } catch (e) {
+    console.error("[wisp]", e);
+  }
+}
+
+async function navigateWithWisp(tab, url) {
+  if (!tab) return;
+  await ensureWispForUrl(url);
+  tab.frame.go(url);
+}
 
 let bookmarks = [];
 let history = [];
@@ -120,6 +157,7 @@ function addToHistory(url, title) {
 document.addEventListener("DOMContentLoaded", async function () {
   let basePath = location.pathname.replace(/[^/]*$/, "");
   if (!basePath.endsWith("/")) basePath += "/";
+  appBasePath = basePath;
   const { ScramjetController } = $scramjetLoadController();
 
   scramjet = new ScramjetController({
@@ -136,13 +174,16 @@ document.addEventListener("DOMContentLoaded", async function () {
   if ("serviceWorker" in navigator) {
     const reg = await navigator.serviceWorker.register(basePath + "sw.js", {
       scope: basePath,
+      updateViaCache: "none",
     });
     await navigator.serviceWorker.ready;
 
     const wispUrl = localStorage.getItem("proxServer") || DEFAULT_WISP;
+    const wispUrls = getWispUrls(wispUrl);
     const sw = reg.active || navigator.serviceWorker.controller;
 
-    if (sw) sw.postMessage({ type: "config", wispurl: wispUrl });
+    if (sw)
+      sw.postMessage({ type: "config", wispurl: wispUrl, wispurls: wispUrls });
 
     if (
       navigator.serviceWorker.controller &&
@@ -151,6 +192,7 @@ document.addEventListener("DOMContentLoaded", async function () {
       navigator.serviceWorker.controller.postMessage({
         type: "config",
         wispurl: wispUrl,
+        wispurls: wispUrls,
       });
     }
 
@@ -163,15 +205,16 @@ document.addEventListener("DOMContentLoaded", async function () {
       "https://cdn.jsdelivr.net/npm/@mercuryworkshop/epoxy-transport@2.1.28/dist/index.mjs",
       [{ wisp: wispUrl }],
     );
+    bareMuxConnection = connection;
   }
 
   const savedTheme = localStorage.getItem("selectedTheme");
-  if (savedTheme && THEMES[savedTheme]) applyTheme(savedTheme);
+  if (savedTheme && THEME_NAMES.includes(savedTheme)) applyTheme(savedTheme);
   else applyTheme("dark");
   if (localStorage.getItem("snowEnabled") === "true") toggleSnow(true);
-  if (localStorage.getItem("cherryEnabled") === "true")
-    toggleCherryLeaves(true);
   initializeBrowser();
+  initCustomBackground();
+  applyCustomColors();
 
   if (new URLSearchParams(window.location.search).get("embed") === "1") {
     const observer = new MutationObserver(() => {
@@ -260,7 +303,7 @@ async function initializeBrowser() {
                 <i class="fa-solid fa-compass"></i>
               </button>
               <button class="sidebar-btn" draggable="true" data-view="music" data-tooltip="Music">
-                <img src="music.webp" class="sidebar-btn-img" />
+                <img src="shittify.webp" class="sidebar-btn-img" />
               </button>
               <button class="sidebar-btn" draggable="true" data-view="movies" data-tooltip="Movies">
                 <i class="fa-solid fa-film"></i>
@@ -304,14 +347,15 @@ async function initializeBrowser() {
   homeView.className = "home-view";
   homeView.id = "home-view";
   const homeIframe = document.createElement("iframe");
-  const initialTheme = localStorage.getItem("selectedTheme") || "dark";
   homeIframe.onload = () => {
-    const vars = initialTheme && THEMES[initialTheme];
-    if (vars) {
-      try {
-        homeIframe.contentWindow?.postMessage({ type: "theme", vars }, "*");
-      } catch (e) {}
-    }
+    const vars = readThemeVars();
+    const customBg = document.documentElement.hasAttribute("data-custom-bg");
+    try {
+      homeIframe.contentWindow?.postMessage(
+        { type: "theme", vars, customBg },
+        "*",
+      );
+    } catch (e) {}
   };
   homeIframe.src = "NT.html";
   homeIframe.setAttribute("loading", "eager");
@@ -321,13 +365,14 @@ async function initializeBrowser() {
   gamesView.id = "games-view";
   const gamesIframe = document.createElement("iframe");
   gamesIframe.onload = () => {
-    const themeName = localStorage.getItem("selectedTheme") || "dark";
-    const vars = THEMES[themeName];
-    if (vars) {
-      try {
-        gamesIframe.contentWindow?.postMessage({ type: "theme", vars }, "*");
-      } catch (e) {}
-    }
+    const vars = readThemeVars();
+    const customBg = document.documentElement.hasAttribute("data-custom-bg");
+    try {
+      gamesIframe.contentWindow?.postMessage(
+        { type: "theme", vars, customBg },
+        "*",
+      );
+    } catch (e) {}
   };
   gamesIframe.src = "games.html";
   gamesIframe.setAttribute("loading", "eager");
@@ -338,16 +383,16 @@ async function initializeBrowser() {
   settingsView.innerHTML = `
           <div class="settings-layout">
             <div class="settings-tabs">
-              <button class="settings-tab active" data-tab="appearance">
+              <button class="settings-tab active" data-tab="appearance" tabindex="0">
                 <i class="fa-solid fa-palette"></i> Appearance
               </button>
-              <button class="settings-tab" data-tab="privacy">
+              <button class="settings-tab" data-tab="privacy" tabindex="0">
                 <i class="fa-solid fa-shield"></i> Privacy
               </button>
-              <button class="settings-tab" data-tab="general">
+              <button class="settings-tab" data-tab="general" tabindex="0">
                 <i class="fa-solid fa-sliders"></i> General
               </button>
-              <button class="settings-tab" data-tab="about">
+              <button class="settings-tab" data-tab="about" tabindex="0">
                 <i class="fa-solid fa-circle-info"></i> About
               </button>
             </div>
@@ -359,12 +404,33 @@ async function initializeBrowser() {
                     <span>Appearance</span>
                   </div>
                   <div class="section-title">Theme</div>
-                  <div class="theme-list" id="settings-theme-list"></div>
+                  <div class="theme-grid" id="settings-theme-list"></div>
                   <div class="section-title" style="margin-top:12px;">Effects</div>
                   <div class="theme-list" id="settings-effects-list">
                     <button class="theme-btn" id="settings-snow-toggle"><i class="fa-regular fa-snowflake"></i> Snow</button>
-                    <button class="theme-btn" id="settings-cherry-toggle"><i class="fa-regular fa-leaf"></i> Cherry</button>
                   </div>
+                  <div class="section-title" style="margin-top:12px;">Custom Background</div>
+                  <div class="section-title" style="font-size:12px;color:var(--text-muted);margin:8px 0 6px;">Wallpaper Picker</div>
+                  <div class="wallpaper-grid" id="settings-wallpaper-presets"></div>
+                  <div class="custom-input-group">
+                    <label for="settings-bg-file" class="bg-add-btn">
+                      <i class="fa-solid fa-plus"></i> Add Wallpaper
+                    </label>
+                    <input type="file" id="settings-bg-file" class="file-input" accept="image/*,video/*" style="display:none;" />
+                  </div>
+                  <div class="wallpaper-grid" id="settings-wallpaper-list"></div>
+                  <div id="settings-bg-status" style="font-size:13px;color:var(--text-muted);margin:8px 0;font-family:var(--font-mono);"></div>
+                  <div class="section-title" style="margin-top:12px;">Custom Colors</div>
+                  <div class="color-grid">
+                    <div class="color-field"><label>Accent</label><input type="color" id="color-accent" /></div>
+                    <div class="color-field"><label>Background</label><input type="color" id="color-bg" /></div>
+                    <div class="color-field"><label>Surface</label><input type="color" id="color-surface" /></div>
+                    <div class="color-field"><label>Text</label><input type="color" id="color-text" /></div>
+                    <div class="color-field"><label>Border</label><input type="color" id="color-border" /></div>
+                  </div>
+                  <button class="theme-btn" id="settings-colors-reset" style="width:100%;">
+                    <i class="fa-solid fa-rotate-left"></i> Reset Colors
+                  </button>
                 </div>
               </div>
               <div class="settings-panel" id="settings-privacy">
@@ -396,6 +462,12 @@ async function initializeBrowser() {
                     <button id="cloak-apply-btn">
                       <i class="fa-solid fa-check"></i>
                     </button>
+                  </div>
+                  <div class="custom-input-group" style="margin-top:8px;">
+                    <input type="text" id="cloak-icon-input" placeholder="Favicon URL (optional)" />
+                  </div>
+                  <div class="custom-input-group" style="margin-top:8px;">
+                    <input type="file" id="cloak-icon-file" class="file-input" accept="image/*" />
                   </div>
                 </div>
               </div>
@@ -548,11 +620,25 @@ async function initializeBrowser() {
 
   createTab(true);
   checkHashParameters();
+  animateAppIntro();
 }
 
-const MUSIC_URL = "https://main.monochrome-507.pages.dev/";
-const MOVIES_URL = "https://ramoflix.net";
+const MUSIC_URL =
+  "https://cdn.jsdelivr.net/gh/Reeyuki/shittifylol@master/shittify21.html";
+const MOVIES_URL = "https://aether.bar/";
 const ANIME_URL = "https://hianime.ms";
+
+function isMusicUrl(url) {
+  return String(url || "")
+    .toLowerCase()
+    .includes("shittify");
+}
+
+function isMoviesUrl(url) {
+  return String(url || "")
+    .toLowerCase()
+    .includes("aether.bar");
+}
 
 function setActiveView(view) {
   if (view === "settings") {
@@ -577,6 +663,8 @@ function setActiveView(view) {
     if (settingsView) settingsView.classList.remove("active");
     if (tabsContainer) tabsContainer.style.display = "";
     if (navBar) navBar.style.display = "";
+    const moviesView = document.getElementById("movies-view");
+    if (moviesView) moviesView.classList.remove("active");
   } else if (view === "browser") {
     browserView.classList.add("active");
     simpleView.classList.remove("active");
@@ -584,6 +672,8 @@ function setActiveView(view) {
     if (settingsView) settingsView.classList.remove("active");
     if (tabsContainer) tabsContainer.style.display = "";
     if (navBar) navBar.style.display = "";
+    const moviesView = document.getElementById("movies-view");
+    if (moviesView) moviesView.classList.remove("active");
     createTab(true);
   } else if (view === "music") {
     browserView.classList.add("active");
@@ -592,12 +682,14 @@ function setActiveView(view) {
     if (settingsView) settingsView.classList.remove("active");
     if (tabsContainer) tabsContainer.style.display = "none";
     if (navBar) navBar.style.display = "none";
+    const moviesView = document.getElementById("movies-view");
+    if (moviesView) moviesView.classList.remove("active");
     const tab = getActiveTab();
     if (tab) {
-      tab.frame.go(MUSIC_URL);
+      openShittify();
     } else {
       const t = createTab(true);
-      setTimeout(() => t.frame.go(MUSIC_URL), 100);
+      setTimeout(() => openShittify(), 100);
     }
   } else if (view === "movies") {
     browserView.classList.add("active");
@@ -606,12 +698,15 @@ function setActiveView(view) {
     if (settingsView) settingsView.classList.remove("active");
     if (tabsContainer) tabsContainer.style.display = "none";
     if (navBar) navBar.style.display = "none";
+    gamesView.classList.remove("active");
+    const moviesView = document.getElementById("movies-view");
+    if (moviesView) moviesView.classList.remove("active");
     const tab = getActiveTab();
     if (tab) {
-      tab.frame.go(MOVIES_URL);
+      navigateWithWisp(tab, MOVIES_URL);
     } else {
       const t = createTab(true);
-      setTimeout(() => t.frame.go(MOVIES_URL), 100);
+      setTimeout(() => navigateWithWisp(t, MOVIES_URL), 100);
     }
   } else if (view === "anime") {
     browserView.classList.add("active");
@@ -620,12 +715,14 @@ function setActiveView(view) {
     if (settingsView) settingsView.classList.remove("active");
     if (tabsContainer) tabsContainer.style.display = "none";
     if (navBar) navBar.style.display = "none";
+    const moviesView = document.getElementById("movies-view");
+    if (moviesView) moviesView.classList.remove("active");
     const tab = getActiveTab();
     if (tab) {
-      tab.frame.go(ANIME_URL);
+      navigateWithWisp(tab, ANIME_URL);
     } else {
       const t = createTab(true);
-      setTimeout(() => t.frame.go(ANIME_URL), 100);
+      setTimeout(() => navigateWithWisp(t, ANIME_URL), 100);
     }
   } else if (view === "games") {
     browserView.classList.remove("active");
@@ -634,10 +731,23 @@ function setActiveView(view) {
     if (settingsView) settingsView.classList.remove("active");
     if (tabsContainer) tabsContainer.style.display = "";
     if (navBar) navBar.style.display = "";
+    const moviesView = document.getElementById("movies-view");
+    if (moviesView) moviesView.classList.remove("active");
     gamesView.classList.add("active");
   } else if (view === "updates") {
     announceShow(0);
   }
+  [
+    "browser-view",
+    "simple-view",
+    "home-view",
+    "games-view",
+    "movies-view",
+    "settings-view",
+  ].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el && el.classList.contains("active")) animateViewIn(el);
+  });
 }
 
 function toggleSidebar() {
@@ -649,149 +759,593 @@ function toggleSidebar() {
   restoreBtn.classList.toggle("visible");
 }
 
-const THEMES = {
-  cyan: {
-    "--bg": "#061212",
-    "--surface": "#0a1a1a",
-    "--surface-hover": "#0e2222",
-    "--surface-active": "#122a2a",
-    "--surface-glass": "rgba(10, 26, 26, 0.85)",
-    "--border": "#143030",
-    "--border-light": "#1a3a3a",
-    "--border-glow": "rgba(0, 229, 255, 0.06)",
-    "--text": "#e0f0f0",
-    "--text-muted": "#5a8a8a",
-    "--text-dim": "#3a5a5a",
-    "--accent": "#00e5ff",
-    "--accent-dim": "rgba(0, 229, 255, 0.7)",
-    "--accent-glow": "rgba(0, 229, 255, 0.08)",
-    "--success": "#00e676",
-    "--warning": "#ffab00",
-    "--error": "#ff1744",
-    "--info": "#00b8d4",
-  },
-  dark: {
-    "--bg": "#080808",
-    "--surface": "#101010",
-    "--surface-hover": "#161616",
-    "--surface-active": "#1e1e1e",
-    "--surface-glass": "rgba(16, 16, 16, 0.85)",
-    "--border": "#1c1c1c",
-    "--border-light": "#272727",
-    "--border-glow": "rgba(255, 255, 255, 0.06)",
-    "--text": "#ececec",
-    "--text-muted": "#5a5a5a",
-    "--text-dim": "#3a3a3a",
-    "--accent": "#e8e8e8",
-    "--accent-dim": "rgba(232, 232, 232, 0.7)",
-    "--accent-glow": "rgba(255, 255, 255, 0.08)",
-    "--success": "#22c55e",
-    "--warning": "#f59e0b",
-    "--error": "#ef4444",
-    "--info": "#3b82f6",
-  },
-  amethyst: {
-    "--bg": "#0f0a18",
-    "--surface": "#1a1228",
-    "--surface-hover": "#241a33",
-    "--surface-active": "#2e2240",
-    "--surface-glass": "rgba(26, 18, 40, 0.85)",
-    "--border": "#2e1a47",
-    "--border-light": "#3d2858",
-    "--border-glow": "rgba(168, 85, 247, 0.06)",
-    "--text": "#e8e0f0",
-    "--text-muted": "#8a6aaa",
-    "--text-dim": "#5a4a6a",
-    "--accent": "#a855f7",
-    "--accent-dim": "rgba(168, 85, 247, 0.7)",
-    "--accent-glow": "rgba(168, 85, 247, 0.08)",
-    "--success": "#22c55e",
-    "--warning": "#f59e0b",
-    "--error": "#ef4444",
-    "--info": "#a855f7",
-  },
-  forest: {
-    "--bg": "#0a140a",
-    "--surface": "#0f1f0f",
-    "--surface-hover": "#142a14",
-    "--surface-active": "#1a351a",
-    "--surface-glass": "rgba(15, 31, 15, 0.85)",
-    "--border": "#1a3018",
-    "--border-light": "#254022",
-    "--border-glow": "rgba(74, 222, 128, 0.06)",
-    "--text": "#e0f0e0",
-    "--text-muted": "#5a8a5a",
-    "--text-dim": "#3a5a3a",
-    "--accent": "#4ade80",
-    "--accent-dim": "rgba(74, 222, 128, 0.7)",
-    "--accent-glow": "rgba(74, 222, 128, 0.08)",
-    "--success": "#22c55e",
-    "--warning": "#f59e0b",
-    "--error": "#ef4444",
-    "--info": "#4ade80",
-  },
-  ocean: {
-    "--bg": "#0a0e1a",
-    "--surface": "#0f1628",
-    "--surface-hover": "#141e33",
-    "--surface-active": "#1a2640",
-    "--surface-glass": "rgba(15, 22, 40, 0.85)",
-    "--border": "#182840",
-    "--border-light": "#223858",
-    "--border-glow": "rgba(56, 189, 248, 0.06)",
-    "--text": "#e0e8f0",
-    "--text-muted": "#5a7a9a",
-    "--text-dim": "#3a5a6a",
-    "--accent": "#38bdf8",
-    "--accent-dim": "rgba(56, 189, 248, 0.7)",
-    "--accent-glow": "rgba(56, 189, 248, 0.08)",
-    "--success": "#22c55e",
-    "--warning": "#f59e0b",
-    "--error": "#ef4444",
-    "--info": "#38bdf8",
-  },
-  midnight: {
-    "--bg": "#060810",
-    "--surface": "#0a0d1a",
-    "--surface-hover": "#0f1325",
-    "--surface-active": "#141a30",
-    "--surface-glass": "rgba(10, 13, 26, 0.85)",
-    "--border": "#141c30",
-    "--border-light": "#1e2840",
-    "--border-glow": "rgba(99, 102, 241, 0.06)",
-    "--text": "#e0e2f0",
-    "--text-muted": "#5a5e8a",
-    "--text-dim": "#3a3e5a",
-    "--accent": "#6366f1",
-    "--accent-dim": "rgba(99, 102, 241, 0.7)",
-    "--accent-glow": "rgba(99, 102, 241, 0.08)",
-    "--success": "#22c55e",
-    "--warning": "#f59e0b",
-    "--error": "#ef4444",
-    "--info": "#6366f1",
-  },
+const THEME_VAR_KEYS = [
+  "--bg",
+  "--surface",
+  "--surface-hover",
+  "--surface-active",
+  "--surface-glass",
+  "--border",
+  "--border-light",
+  "--border-glow",
+  "--text",
+  "--text-muted",
+  "--text-dim",
+  "--accent",
+  "--accent-dim",
+  "--accent-glow",
+  "--success",
+  "--warning",
+  "--error",
+  "--info",
+];
+
+const THEME_NAMES = [
+  "amber",
+  "amber-terminal",
+  "arctic",
+  "aura",
+  "aurora",
+  "aurora-borealis",
+  "brutalism",
+  "catppuccin",
+  "claymorphism",
+  "coral",
+  "cream",
+  "crt",
+  "cyber",
+  "dracula",
+  "eva-unit-01",
+  "eva-unit-02",
+  "frutiger-aero",
+  "gameboy",
+  "github-dark",
+  "github-light",
+  "glass",
+  "hatsune-miku",
+  "high-contrast",
+  "light",
+  "macos-fluent",
+  "material-you",
+  "matrix",
+  "minimal-gray",
+  "mint",
+  "neumorphism",
+  "nier",
+  "nordic",
+  "oled",
+  "paper",
+  "sakura",
+  "sepia",
+  "slate",
+  "solarized-dark",
+  "solarized-light",
+  "star-wars-dark",
+  "tokyo-night",
+  "vaporwave",
+  "vice-city",
+  "windows-fluent",
+  "y2k",
+  "cyan",
+  "dark",
+  "amethyst",
+  "forest",
+  "ocean",
+  "midnight",
+];
+
+const THEME_PREVIEWS = {
+  amber: "#df6900",
+  "amber-terminal": "#df6900",
+  arctic: "#006283",
+  aura: "#ed66e5",
+  aurora: "#00bf76",
+  "aurora-borealis": "#00c4a3",
+  brutalism: "#d10054",
+  catppuccin: "#bc8fdd",
+  claymorphism: "#ff4f3b",
+  coral: "#d35570",
+  cream: "#7f5944",
+  crt: "#00d32c",
+  cyber: "#b96bff",
+  dracula: "#cf58c8",
+  "eva-unit-01": "#00ff41",
+  "eva-unit-02": "#e82a35",
+  "frutiger-aero": "#00add8",
+  gameboy: "#3e8343",
+  "github-dark": "#4393e1",
+  "github-light": "#1f74bf",
+  glass: "#00b2f9",
+  "hatsune-miku": "#00b09e",
+  "high-contrast": "#887fff",
+  light: "#0078d7",
+  "macos-fluent": "#0f92f7",
+  "material-you": "#f9667a",
+  matrix: "#11ad32",
+  "minimal-gray": "#636363",
+  mint: "#008954",
+  neumorphism: "#3862a7",
+  nier: "#0e0d0a",
+  nordic: "#005459",
+  oled: "#506fb2",
+  paper: "#7a462e",
+  sakura: "#bf558d",
+  sepia: "#964d09",
+  slate: "#517791",
+  "solarized-dark": "#996700",
+  "solarized-light": "#734e00",
+  "star-wars-dark": "#e20000",
+  "tokyo-night": "#5f97f4",
+  vaporwave: "#dc3dd5",
+  "vice-city": "#e844a6",
+  "windows-fluent": "#0097b4",
+  y2k: "#0085c0",
+  cyan: "#00e5ff",
+  dark: "#e8e8e8",
+  amethyst: "#a855f7",
+  forest: "#4ade80",
+  ocean: "#38bdf8",
+  midnight: "#6366f1",
 };
 
-function applyTheme(themeName) {
-  const theme = THEMES[themeName];
-  if (!theme) return;
-  const root = document.documentElement;
-  for (const [key, value] of Object.entries(theme)) {
-    root.style.setProperty(key, value);
+function readThemeVars() {
+  const cs = getComputedStyle(document.documentElement);
+  const vars = {};
+  for (const key of THEME_VAR_KEYS) {
+    vars[key] = cs.getPropertyValue(key).trim();
   }
+  return vars;
+}
+
+function applyTheme(themeName) {
+  if (!THEME_NAMES.includes(themeName)) return;
+  document.documentElement.dataset.theme = themeName;
   localStorage.setItem("selectedTheme", themeName);
   document.querySelectorAll(".theme-btn").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.theme === themeName);
   });
+  broadcastTheme();
+}
+
+function broadcastTheme() {
+  const vars = readThemeVars();
+  const customBg = document.documentElement.hasAttribute("data-custom-bg");
   document
     .querySelectorAll(
-      ".iframe-container iframe, .home-view iframe, .games-view iframe",
+      ".iframe-container iframe, .home-view iframe, .games-view iframe, .movies-view iframe",
     )
     .forEach((iframe) => {
       try {
-        iframe.contentWindow?.postMessage({ type: "theme", vars: theme }, "*");
+        iframe.contentWindow?.postMessage(
+          { type: "theme", vars, customBg },
+          "*",
+        );
       } catch (e) {}
     });
+}
+
+const BgDB = {
+  dbPromise: null,
+  open() {
+    if (!this.dbPromise) {
+      this.dbPromise = new Promise((resolve, reject) => {
+        const req = indexedDB.open("penguin-media", 1);
+        req.onupgradeneeded = () => {
+          if (!req.result.objectStoreNames.contains("media")) {
+            req.result.createObjectStore("media");
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+    return this.dbPromise;
+  },
+  async put(key, value) {
+    const db = await this.open();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction("media", "readwrite");
+      tx.objectStore("media").put(value, key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  },
+  async get(key) {
+    const db = await this.open();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction("media", "readonly");
+      const req = tx.objectStore("media").get(key);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  },
+  async del(key) {
+    const db = await this.open();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction("media", "readwrite");
+      tx.objectStore("media").delete(key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  },
+};
+
+let customBgUrl = null;
+let customBgIsObjectUrl = false;
+let wallpaperPreviewUrls = {};
+const ACTIVE_WALLPAPER_KEY = "activeWallpaper";
+
+const PRESET_WALLPAPERS = [
+  {
+    id: "preset-jjk-landscape",
+    name: "JJK Landscape",
+    url: "wallpapers/thumb-1920-1405359.webp",
+  },
+  {
+    id: "preset-choso-battle",
+    name: "Choso Battle Stance",
+    url: "wallpapers/choso-in-battle-stance.png",
+  },
+];
+
+function getPresetWallpaper(id) {
+  return PRESET_WALLPAPERS.find((p) => p.id === id) || null;
+}
+
+async function getWallpaperById(id) {
+  if (!id) return null;
+  const preset = getPresetWallpaper(id);
+  if (preset) return { id: preset.id, name: preset.name, url: preset.url };
+  const list = await getWallpapers();
+  return list.find((w) => w.id === id) || null;
+}
+
+function initCustomBackground() {
+  const wrap = document.createElement("div");
+  wrap.id = "custom-bg";
+  const tint = document.createElement("div");
+  tint.id = "custom-bg-tint";
+  const video = document.createElement("video");
+  video.id = "custom-bg-video";
+  video.muted = true;
+  video.autoplay = true;
+  video.loop = true;
+  video.playsInline = true;
+  video.style.display = "none";
+  wrap.appendChild(tint);
+  wrap.appendChild(video);
+  document.body.appendChild(wrap);
+  migrateBackground().then(applyActiveWallpaper);
+}
+
+async function migrateBackground() {
+  try {
+    const list = await BgDB.get("wallpapers");
+    if (list && list.length) return;
+    const old = await BgDB.get("background");
+    if (old) {
+      const id = "wp-" + Date.now().toString(36);
+      await BgDB.put("wallpapers", [
+        { id, name: old.name || "Wallpaper", blob: old },
+      ]);
+      localStorage.setItem(ACTIVE_WALLPAPER_KEY, id);
+      await BgDB.del("background");
+    }
+  } catch (e) {
+    console.error("Failed to migrate background:", e);
+  }
+}
+
+async function getWallpapers() {
+  try {
+    const list = await BgDB.get("wallpapers");
+    return Array.isArray(list) ? list : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+async function saveWallpapers(list) {
+  await BgDB.put("wallpapers", list);
+}
+
+function getActiveWallpaperId() {
+  return localStorage.getItem(ACTIVE_WALLPAPER_KEY);
+}
+
+async function applyActiveWallpaper() {
+  const wp = await getWallpaperById(getActiveWallpaperId());
+  if (wp) applyCustomBackground(wp.blob || wp.url);
+  else clearCustomBackground();
+  renderWallpaperList();
+  updateBgStatus();
+}
+
+async function addWallpaper(blob, name) {
+  const list = await getWallpapers();
+  const id =
+    "wp-" +
+    Date.now().toString(36) +
+    "-" +
+    Math.random().toString(36).slice(2, 6);
+  list.push({ id, name: name || "Wallpaper " + (list.length + 1), blob });
+  await saveWallpapers(list);
+  localStorage.setItem(ACTIVE_WALLPAPER_KEY, id);
+  applyCustomBackground(blob);
+  renderWallpaperList();
+  updateBgStatus();
+}
+
+async function selectWallpaper(id) {
+  const wp = await getWallpaperById(id);
+  if (!wp) return;
+  localStorage.setItem(ACTIVE_WALLPAPER_KEY, id);
+  applyCustomBackground(wp.blob || wp.url);
+  renderWallpaperList();
+  updateBgStatus();
+}
+
+async function deleteWallpaper(id) {
+  const list = await getWallpapers();
+  const idx = list.findIndex((w) => w.id === id);
+  if (idx === -1) return;
+  list.splice(idx, 1);
+  await saveWallpapers(list);
+  if (getActiveWallpaperId() === id) {
+    localStorage.removeItem(ACTIVE_WALLPAPER_KEY);
+    clearCustomBackground();
+  }
+  renderWallpaperList();
+  updateBgStatus();
+}
+
+function applyCustomBackground(source) {
+  const wrap = document.getElementById("custom-bg");
+  const video = document.getElementById("custom-bg-video");
+  if (!wrap || !source) return;
+  const isBlob = typeof source !== "string";
+  const mimeType = isBlob ? source.type : "";
+  if (customBgUrl && customBgIsObjectUrl) URL.revokeObjectURL(customBgUrl);
+  customBgUrl = isBlob ? URL.createObjectURL(source) : source;
+  customBgIsObjectUrl = isBlob;
+  document.documentElement.setAttribute("data-custom-bg", "");
+  localStorage.setItem("customBgActive", "1");
+  wrap.style.display = "block";
+  if (mimeType && mimeType.startsWith("video/")) {
+    video.src = customBgUrl;
+    video.style.display = "block";
+    wrap.style.background = "";
+    video.play().catch(() => {});
+  } else {
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+    video.style.display = "none";
+    wrap.style.background = `url("${customBgUrl}") center / cover no-repeat fixed`;
+  }
+  broadcastTheme();
+}
+
+function clearCustomBackground() {
+  const wrap = document.getElementById("custom-bg");
+  const video = document.getElementById("custom-bg-video");
+  if (customBgUrl && customBgIsObjectUrl) {
+    URL.revokeObjectURL(customBgUrl);
+  }
+  customBgUrl = null;
+  customBgIsObjectUrl = false;
+  if (video) {
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+    video.style.display = "none";
+  }
+  if (wrap) {
+    wrap.style.background = "";
+    wrap.style.display = "none";
+  }
+  document.documentElement.removeAttribute("data-custom-bg");
+  localStorage.removeItem("customBgActive");
+  localStorage.removeItem(ACTIVE_WALLPAPER_KEY);
+  BgDB.del("background").catch(() => {});
+  broadcastTheme();
+}
+
+function renderWallpaperPresets() {
+  const grid = document.getElementById("settings-wallpaper-presets");
+  if (!grid) return;
+  const activeId = getActiveWallpaperId();
+  grid.innerHTML = "";
+  PRESET_WALLPAPERS.forEach((preset) => {
+    const item = document.createElement("div");
+    item.className =
+      "wallpaper-item" + (preset.id === activeId ? " active" : "");
+    item.setAttribute("tabindex", "0");
+    item.title = preset.name;
+    const thumb = document.createElement("div");
+    thumb.className = "wallpaper-thumb";
+    const img = document.createElement("img");
+    img.src = preset.url;
+    img.alt = preset.name;
+    thumb.appendChild(img);
+    const name = document.createElement("span");
+    name.className = "wallpaper-name";
+    name.textContent = preset.name;
+    item.appendChild(thumb);
+    item.appendChild(name);
+    item.onclick = () => selectWallpaper(preset.id);
+    item.onkeydown = (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        selectWallpaper(preset.id);
+      }
+    };
+    grid.appendChild(item);
+  });
+}
+
+function renderWallpaperList() {
+  renderWallpaperPresets();
+  const grid = document.getElementById("settings-wallpaper-list");
+  if (!grid) return;
+  Object.values(wallpaperPreviewUrls).forEach((url) =>
+    URL.revokeObjectURL(url),
+  );
+  wallpaperPreviewUrls = {};
+  getWallpapers().then((list) => {
+    const activeId = getActiveWallpaperId();
+    grid.innerHTML = "";
+
+    const noneTile = document.createElement("div");
+    noneTile.className = "wallpaper-item" + (activeId ? "" : " active");
+    noneTile.setAttribute("tabindex", "0");
+    noneTile.title = "No custom background";
+    noneTile.innerHTML = `<div class="wallpaper-thumb none"><i class="fa-solid fa-ban"></i></div><span class="wallpaper-name">None</span>`;
+    noneTile.onclick = () => {
+      localStorage.removeItem(ACTIVE_WALLPAPER_KEY);
+      clearCustomBackground();
+      renderWallpaperList();
+      updateBgStatus();
+    };
+    noneTile.onkeydown = (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        noneTile.click();
+      }
+    };
+    grid.appendChild(noneTile);
+
+    list.forEach((wp) => {
+      const item = document.createElement("div");
+      item.className = "wallpaper-item" + (wp.id === activeId ? " active" : "");
+      item.setAttribute("tabindex", "0");
+      item.title = wp.name;
+      const thumb = document.createElement("div");
+      thumb.className = "wallpaper-thumb";
+      const url = URL.createObjectURL(wp.blob);
+      wallpaperPreviewUrls[wp.id] = url;
+      if (wp.blob.type && wp.blob.type.startsWith("video/")) {
+        const v = document.createElement("video");
+        v.muted = true;
+        v.playsInline = true;
+        v.preload = "metadata";
+        v.src = url;
+        thumb.appendChild(v);
+        thumb.innerHTML += `<i class="fa-solid fa-play wallpaper-play"></i>`;
+      } else {
+        const img = document.createElement("img");
+        img.src = url;
+        img.alt = wp.name;
+        thumb.appendChild(img);
+      }
+      const name = document.createElement("span");
+      name.className = "wallpaper-name";
+      name.textContent = wp.name;
+      const del = document.createElement("button");
+      del.className = "wallpaper-delete";
+      del.title = "Delete wallpaper";
+      del.setAttribute("aria-label", "Delete " + wp.name);
+      del.innerHTML = `<i class="fa-solid fa-xmark"></i>`;
+      del.onclick = (e) => {
+        e.stopPropagation();
+        deleteWallpaper(wp.id);
+      };
+      item.appendChild(thumb);
+      item.appendChild(name);
+      item.appendChild(del);
+      item.onclick = () => selectWallpaper(wp.id);
+      item.onkeydown = (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          selectWallpaper(wp.id);
+        } else if (e.key === "Delete" || e.key === "Backspace") {
+          e.preventDefault();
+          deleteWallpaper(wp.id);
+        }
+      };
+      grid.appendChild(item);
+    });
+  });
+}
+
+async function updateBgStatus() {
+  const el = document.getElementById("settings-bg-status");
+  if (!el) return;
+  const preset = getPresetWallpaper(getActiveWallpaperId());
+  if (preset) {
+    el.textContent = "Showing: " + preset.name + " (image)";
+    return;
+  }
+  const list = await getWallpapers();
+  const wp = list.find((w) => w.id === getActiveWallpaperId());
+  if (wp) {
+    const kind = wp.blob.type.startsWith("video/") ? "video" : "image";
+    el.textContent = "Showing: " + wp.name + " (" + kind + ")";
+  } else {
+    el.textContent = list.length
+      ? list.length +
+        " saved wallpaper" +
+        (list.length === 1 ? "" : "s") +
+        " · none active"
+      : "No custom background";
+  }
+}
+
+const CUSTOM_COLORS_KEY = "customColors";
+const CUSTOM_COLOR_KEYS = ["--accent", "--bg", "--surface", "--text", "--border"];
+
+function applyCustomColors() {
+  const saved = JSON.parse(localStorage.getItem(CUSTOM_COLORS_KEY) || "{}");
+  for (const [key, value] of Object.entries(saved)) {
+    document.documentElement.style.setProperty(key, value);
+  }
+}
+
+function setCustomColor(key, value) {
+  const saved = JSON.parse(localStorage.getItem(CUSTOM_COLORS_KEY) || "{}");
+  saved[key] = value;
+  localStorage.setItem(CUSTOM_COLORS_KEY, JSON.stringify(saved));
+  document.documentElement.style.setProperty(key, value);
+}
+
+function resetCustomColors() {
+  localStorage.removeItem(CUSTOM_COLORS_KEY);
+  for (const key of CUSTOM_COLOR_KEYS) {
+    document.documentElement.style.removeProperty(key);
+  }
+}
+
+function toHex(color) {
+  try {
+    const probe = document.createElement("span");
+    probe.style.color = color;
+    document.body.appendChild(probe);
+    const rgb = getComputedStyle(probe).color;
+    probe.remove();
+    const m = rgb.match(/\d+(\.\d+)?/g);
+    if (!m) return "#000000";
+    return (
+      "#" +
+      m
+        .slice(0, 3)
+        .map((n) =>
+          Math.max(0, Math.min(255, Math.round(Number(n))))
+            .toString(16)
+            .padStart(2, "0"),
+        )
+        .join("")
+    );
+  } catch (e) {
+    return "#000000";
+  }
+}
+
+function refreshColorPickers() {
+  const cs = getComputedStyle(document.documentElement);
+  for (const key of CUSTOM_COLOR_KEYS) {
+    const input = document.getElementById("color-" + key.slice(2));
+    if (input) input.value = toHex(cs.getPropertyValue(key).trim());
+  }
 }
 
 function toggleSnow(enabled) {
@@ -809,35 +1363,6 @@ function toggleSnow(enabled) {
         snowInstance.destroy();
       } catch (e) {}
       snowInstance = null;
-    }
-  }
-}
-
-let cherryLeavesInstance = null;
-
-function toggleCherryLeaves(enabled) {
-  if (enabled) {
-    if (!cherryLeavesInstance) {
-      try {
-        cherryLeavesInstance = new Snowflakes({
-          color: "#ffb7c5",
-          count: 50,
-          speed: 0.6,
-          wind: 0.5,
-          minSize: 12,
-          maxSize: 22,
-          rotation: true,
-        });
-      } catch (e) {
-        cherryLeavesInstance = null;
-      }
-    }
-  } else {
-    if (cherryLeavesInstance) {
-      try {
-        cherryLeavesInstance.destroy();
-      } catch (e) {}
-      cherryLeavesInstance = null;
     }
   }
 }
@@ -957,6 +1482,10 @@ function createTab(makeActive = true) {
   frame.frame.src = "NT.html";
 
   frame.addEventListener("urlchange", (e) => {
+    if (e.url.startsWith("blob:")) {
+      updateAddressBar();
+      return;
+    }
     tab.url = e.url;
     tab.loading = true;
 
@@ -970,6 +1499,14 @@ function createTab(makeActive = true) {
     } catch {
       tab.title = "Browsing";
       tab.favicon = null;
+    }
+
+    if (isMusicUrl(e.url)) {
+      tab.title = "Penguins Music";
+      tab.favicon = "shittify.webp";
+    } else if (isMoviesUrl(e.url)) {
+      tab.title = "Penguins Movies";
+      tab.favicon = "logo.webp";
     }
 
     updateTabsUI();
@@ -991,6 +1528,14 @@ function createTab(makeActive = true) {
     if (tab.id === activeTabId) showIframeLoading(false);
 
     injectAudioDetector(frame.frame);
+    injectSandboxCloak(frame.frame);
+
+    try {
+      const href = String(
+        frame.frame.contentWindow.location.href || "",
+      ).toLowerCase();
+      if (href.includes("shittify")) injectShittifyReplacer(frame.frame);
+    } catch (e) {}
 
     if (darkModeEnabled) applyDarkModeToTab(tab);
 
@@ -999,6 +1544,17 @@ function createTab(makeActive = true) {
     try {
       const title = frame.frame.contentWindow.document.title;
       if (title) tab.title = title;
+    } catch {}
+
+    try {
+      const currentUrl = String(frame.frame.contentWindow.location.href || "");
+      if (isMusicUrl(currentUrl) || isMusicUrl(tab.url)) {
+        tab.title = "Penguins Music";
+        tab.favicon = "shittify.webp";
+      } else if (isMoviesUrl(currentUrl) || isMoviesUrl(tab.url)) {
+        tab.title = "Penguins Movies";
+        tab.favicon = "logo.webp";
+      }
     } catch {}
 
     if (frame.frame.contentWindow.location.href.includes("NT.html")) {
@@ -1028,9 +1584,20 @@ function showIframeLoading(show, url = "") {
     loader.style.display = show ? "flex" : "none";
     const tab = getActiveTab();
     if (tab) tab.frame.frame.classList.toggle("loading", show);
+    animateLoadingIn(show);
     if (show) {
-      title.textContent = "Connecting";
-      urlText.textContent = url || "Loading content...";
+      const isMusic = url.includes("shittify");
+      const isMovies = url.includes("aether.bar");
+      title.textContent = isMusic
+        ? "Penguins Music"
+        : isMovies
+          ? "Penguins Movies"
+          : "Connecting";
+      urlText.textContent = isMusic
+        ? "Loading your music experience..."
+        : isMovies
+          ? "Loading your movies..."
+          : url || "Loading content...";
       skipBtn.style.display = "none";
     }
   }
@@ -1086,6 +1653,16 @@ function updateTabsUI() {
           `;
 
     el.onclick = () => switchTab(tab.id);
+    el.onkeydown = (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        switchTab(tab.id);
+      } else if (e.key === "Delete" || e.key === "Backspace") {
+        e.preventDefault();
+        closeTab(tab.id);
+      }
+    };
+    el.setAttribute("tabindex", "0");
     el.querySelector(".tab-close").onclick = (e) => {
       e.stopPropagation();
       closeTab(tab.id);
@@ -1108,7 +1685,13 @@ function updateAddressBar() {
   const bar = document.getElementById("address-bar");
   const tab = getActiveTab();
   if (bar && tab) {
-    bar.value = tab.url && !tab.url.includes("NT.html") ? tab.url : "";
+    let display = "";
+    if (tab.url && !tab.url.includes("NT.html")) {
+      if (isMusicUrl(tab.url)) display = "penguin://music";
+      else if (isMoviesUrl(tab.url)) display = "penguin://movies";
+      else display = tab.url;
+    }
+    bar.value = display;
   }
 }
 
@@ -1120,11 +1703,17 @@ function handleSubmit(url) {
   const tab = getActiveTab();
   let input = url || document.getElementById("address-bar").value.trim();
   if (!input) return;
+  if (input.toLowerCase() === "penguin://music") {
+    openShittify();
+    return;
+  }
+  if (input.toLowerCase() === "penguin://movies") input = MOVIES_URL;
   if (!input.startsWith("http")) {
     if (input.includes(".") && !input.includes(" ")) input = "https://" + input;
     else
       input = "https://search.brave.com/search?q=" + encodeURIComponent(input);
   }
+  ensureWispForUrl(input);
   tab.frame.go(input);
 }
 
@@ -1139,16 +1728,178 @@ function updateLoadingBar(tab, percent) {
     }, 200);
 }
 
+function gsapAvailable() {
+  return typeof window.gsap !== "undefined";
+}
+
+function animateAppIntro() {
+  if (!gsapAvailable()) return;
+  try {
+    const tl = gsap.timeline({ defaults: { ease: "power2.out" } });
+    tl.from(".app-layout", {
+      opacity: 0,
+      duration: 0.4,
+      clearProps: "opacity",
+    })
+      .from(
+        ".sidebar",
+        {
+          opacity: 0,
+          duration: 0.45,
+          clearProps: "opacity",
+        },
+        "-=0.2",
+      )
+      .from(
+        ".content-area",
+        {
+          opacity: 0,
+          duration: 0.4,
+          clearProps: "opacity",
+        },
+        "-=0.35",
+      )
+      .from(
+        ".flex.tabs",
+        {
+          opacity: 0,
+          y: -6,
+          duration: 0.3,
+          clearProps: "transform,opacity",
+        },
+        "-=0.2",
+      )
+      .from(
+        ".flex.nav",
+        {
+          opacity: 0,
+          y: -6,
+          duration: 0.3,
+          clearProps: "transform,opacity",
+        },
+        "-=0.2",
+      );
+  } catch (e) {}
+}
+
+function animateViewIn(el) {
+  if (!gsapAvailable() || !el) return;
+  try {
+    el.style.animation = "none";
+    gsap.fromTo(
+      el,
+      { opacity: 0, filter: "blur(8px)" },
+      {
+        opacity: 1,
+        filter: "blur(0px)",
+        duration: 0.35,
+        ease: "power2.out",
+        clearProps: "transform,opacity,filter",
+      },
+    );
+  } catch (e) {}
+}
+
+function animatePanelIn(panel) {
+  if (!gsapAvailable() || !panel) return;
+  try {
+    const card = panel.firstElementChild;
+    gsap.fromTo(
+      panel,
+      { opacity: 0, filter: "blur(6px)" },
+      {
+        opacity: 1,
+        filter: "blur(0px)",
+        duration: 0.2,
+        ease: "power1.out",
+        clearProps: "opacity,filter",
+      },
+    );
+    if (card) {
+      gsap.fromTo(
+        card,
+        { scale: 0.9, y: 18, opacity: 0 },
+        {
+          scale: 1,
+          y: 0,
+          opacity: 1,
+          duration: 0.35,
+          ease: "back.out(1.5)",
+          clearProps: "transform",
+        },
+      );
+    }
+  } catch (e) {}
+}
+
+function animateLoadingIn(show) {
+  if (!gsapAvailable()) return;
+  try {
+    const content = document.querySelector("#loading .message-content");
+    if (!content) return;
+    gsap.killTweensOf(content);
+    if (show) {
+      gsap.fromTo(
+        content,
+        { scale: 0.88, opacity: 0, y: 12 },
+        {
+          scale: 1,
+          opacity: 1,
+          y: 0,
+          duration: 0.35,
+          ease: "back.out(1.4)",
+          clearProps: "transform",
+        },
+      );
+    }
+  } catch (e) {}
+}
+
+function animateAnnounceIn() {
+  if (!gsapAvailable()) return;
+  try {
+    const overlay = document.getElementById("announceOverlay");
+    const panel = document.querySelector(".announce-panel");
+    if (!overlay || !panel) return;
+    overlay.style.animation = "none";
+    panel.style.animation = "none";
+    gsap.fromTo(
+      overlay,
+      { opacity: 0 },
+      {
+        opacity: 1,
+        duration: 0.25,
+        ease: "power1.out",
+        clearProps: "opacity",
+      },
+    );
+    gsap.fromTo(
+      panel,
+      { scale: 0.85, y: 28, opacity: 0 },
+      {
+        scale: 1,
+        y: 0,
+        opacity: 1,
+        duration: 0.4,
+        ease: "back.out(1.6)",
+        clearProps: "transform",
+      },
+    );
+  } catch (e) {}
+}
+
 function openSettingsView() {
   const browserView = document.getElementById("browser-view");
   const simpleView = document.getElementById("simple-view");
   const homeView = document.getElementById("home-view");
   const gamesView = document.getElementById("games-view");
+  const moviesView = document.getElementById("movies-view");
   const settingsView = document.getElementById("settings-view");
-  [browserView, simpleView, homeView, gamesView].forEach((v) =>
+  [browserView, simpleView, homeView, gamesView, moviesView].forEach((v) =>
     v?.classList.remove("active"),
   );
   settingsView.classList.add("active");
+  animateViewIn(settingsView);
   document.querySelectorAll(".sidebar-btn").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.view === "settings");
   });
@@ -1164,8 +1915,18 @@ function openSettingsView() {
       tab.classList.add("active");
       const panel = document.getElementById("settings-" + tab.dataset.tab);
       if (panel) panel.classList.add("active");
+      tab.focus();
     };
   });
+
+  const activeTab = document.querySelector(".settings-tab.active");
+  if (
+    activeTab &&
+    !settingsView.contains(document.activeElement) &&
+    !document.activeElement?.closest(".settings-view")
+  ) {
+    activeTab.focus();
+  }
 
   document.getElementById("settings-save-custom-wisp").onclick = () => {
     const input = document.getElementById("settings-custom-wisp-input");
@@ -1201,16 +1962,44 @@ function openSettingsView() {
     snowBtn.classList.toggle("active", on);
     toggleSnow(on);
   };
-  const cherryBtn = document.getElementById("settings-cherry-toggle");
-  const cherryEnabled = localStorage.getItem("cherryEnabled") === "true";
-  cherryBtn.classList.toggle("active", cherryEnabled);
-  cherryBtn.onclick = () => {
-    const current = localStorage.getItem("cherryEnabled") === "true";
-    const on = !current;
-    localStorage.setItem("cherryEnabled", String(on));
-    cherryBtn.classList.toggle("active", on);
-    toggleCherryLeaves(on);
-  };
+  const bgFile = document.getElementById("settings-bg-file");
+  if (bgFile) {
+    bgFile.onchange = async () => {
+      const file = bgFile.files[0];
+      if (!file) return;
+      if (!file.type.startsWith("image/") && !file.type.startsWith("video/")) {
+        alert("Please upload an image, gif, or video file.");
+        bgFile.value = "";
+        return;
+      }
+      try {
+        await addWallpaper(file, file.name || "Wallpaper");
+      } catch (e) {
+        console.error("Failed to save background:", e);
+      }
+      bgFile.value = "";
+    };
+  }
+  renderWallpaperList();
+  updateBgStatus();
+
+  for (const key of CUSTOM_COLOR_KEYS) {
+    const input = document.getElementById("color-" + key.slice(2));
+    if (!input) continue;
+    input.oninput = () => {
+      setCustomColor(key, input.value);
+      broadcastTheme();
+    };
+  }
+  const colorsReset = document.getElementById("settings-colors-reset");
+  if (colorsReset) {
+    colorsReset.onclick = () => {
+      resetCustomColors();
+      refreshColorPickers();
+      broadcastTheme();
+    };
+  }
+  refreshColorPickers();
 
   renderCloakPresets();
   updateCloakStatus();
@@ -1223,6 +2012,22 @@ function openSettingsView() {
     };
     cloakApply.onclick = () => {
       if (window.applyCloakCustom) window.applyCloakCustom();
+      updateCloakStatus();
+    };
+  }
+  const cloakIconInput = document.getElementById("cloak-icon-input");
+  if (cloakIconInput) {
+    cloakIconInput.onkeyup = (e) => {
+      if (e.key === "Enter") {
+        if (window.applyCloakIconUrl) window.applyCloakIconUrl();
+        updateCloakStatus();
+      }
+    };
+  }
+  const cloakIconFile = document.getElementById("cloak-icon-file");
+  if (cloakIconFile) {
+    cloakIconFile.onchange = () => {
+      if (window.applyCloakIconFromFile) window.applyCloakIconFromFile();
       updateCloakStatus();
     };
   }
@@ -1252,7 +2057,6 @@ function exportSettings() {
     "customWisps",
     "selectedTheme",
     "snowEnabled",
-    "cherryEnabled",
     "tabCloak",
     "sidebarOrder",
     "panicKey",
@@ -1318,7 +2122,6 @@ function resetAllData() {
     "customWisps",
     "selectedTheme",
     "snowEnabled",
-    "cherryEnabled",
     "tabCloak",
     "sidebarOrder",
     "panicKey",
@@ -1369,7 +2172,17 @@ function updateCloakStatus() {
   const el = document.getElementById("settings-cloak-status");
   if (!el) return;
   const saved = JSON.parse(localStorage.getItem("tabCloak") || "null");
-  el.textContent = saved ? "Current: " + saved.title : "No cloak active";
+  if (!saved) {
+    el.textContent = "No cloak active";
+    return;
+  }
+  const icon =
+    saved.iconKind === "upload"
+      ? " (uploaded icon)"
+      : saved.iconKind === "url" && saved.key === "custom"
+        ? " (custom icon)"
+        : "";
+  el.textContent = "Current: " + saved.title + icon;
 }
 
 function renderSettingsThemeList() {
@@ -1377,11 +2190,18 @@ function renderSettingsThemeList() {
   if (!list) return;
   const current = localStorage.getItem("selectedTheme") || "dark";
   list.innerHTML = "";
-  Object.keys(THEMES).forEach((key) => {
+  THEME_NAMES.forEach((key) => {
     const btn = document.createElement("button");
-    btn.className = "theme-btn" + (key === current ? " active" : "");
+    btn.className = "theme-card" + (key === current ? " active" : "");
     btn.dataset.theme = key;
-    btn.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+    btn.title = key.charAt(0).toUpperCase() + key.slice(1);
+    btn.style.setProperty(
+      "--sw-accent",
+      THEME_PREVIEWS[key] || "#888888",
+    );
+    btn.innerHTML = `
+      <span class="theme-preview"></span>
+      <span class="theme-card-name">${key}</span>`;
     btn.onclick = () => applyTheme(key);
     list.appendChild(btn);
   });
@@ -1420,6 +2240,13 @@ function renderSettingsServerList() {
           `;
 
     item.onclick = () => setWisp(server.url);
+    item.setAttribute("tabindex", "0");
+    item.onkeydown = (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        item.click();
+      }
+    };
     list.appendChild(item);
     checkServerHealth(server.url, item);
   });
@@ -1439,6 +2266,26 @@ function getStoredWisps() {
   } catch {
     return [];
   }
+}
+
+function getWispUrls(preferred) {
+  const all = [
+    ...WISP_SERVERS.map((s) => s.url),
+    ...getStoredWisps().map((w) => w.url),
+  ].filter(Boolean);
+  const seen = new Set();
+  const result = [];
+  if (preferred) {
+    result.push(preferred);
+    seen.add(preferred);
+  }
+  all.forEach((u) => {
+    if (!seen.has(u)) {
+      seen.add(u);
+      result.push(u);
+    }
+  });
+  return result;
 }
 
 async function checkServerHealth(url, element) {
@@ -1499,6 +2346,7 @@ function setWisp(url) {
     navigator.serviceWorker.controller.postMessage({
       type: "config",
       wispurl: url,
+      wispurls: getWispUrls(url),
     });
   }
 
@@ -1566,6 +2414,211 @@ function injectAudioDetector(iframe) {
           })();`;
     (doc.head || doc.documentElement).appendChild(script);
   } catch (e) {}
+}
+
+const SANDBOX_CLOAK_SCRIPT = `(function(){
+            function cloak() {
+              try {
+                if (!window.__scramjetCloaked) {
+                  window.__scramjetCloaked = true;
+                  var win = window;
+                  try {
+                    window.__scramjetRealParent = window.parent;
+                    window.__scramjetParentHref = window.parent.location.href;
+                  } catch (e) {}
+                  function fix(prop, val) {
+                    try {
+                      Object.defineProperty(win, prop, { value: val, configurable: true, writable: true });
+                    } catch (e) {}
+                  }
+                  fix('self', win);
+                  fix('top', win);
+                  fix('parent', win);
+                  fix('frameElement', null);
+                  fix('opener', null);
+                  fix('name', '');
+                  try {
+                    Object.defineProperty(Navigator.prototype, 'webdriver', {
+                      get: function() { return false; },
+                      configurable: true,
+                    });
+                  } catch (e) {}
+                  try {
+                    Object.defineProperty(navigator, 'webdriver', {
+                      get: function() { return false; },
+                      configurable: true,
+                    });
+                  } catch (e) {}
+                }
+              } catch (e) {}
+            }
+            cloak();
+            var observer = new MutationObserver(function() { cloak(); });
+            observer.observe(document.documentElement, { childList: true, subtree: true });
+          })();`;
+
+function injectSandboxCloak(iframe) {
+  try {
+    const doc = iframe.contentDocument;
+    if (!doc) return;
+    if (doc.getElementById("scramjet-sandbox-cloak")) return;
+    const script = doc.createElement("script");
+    script.id = "scramjet-sandbox-cloak";
+    script.textContent = SANDBOX_CLOAK_SCRIPT;
+    (doc.head || doc.documentElement).appendChild(script);
+  } catch (e) {}
+}
+
+const SHITTIFY_PATCH_SCRIPT = `(function(){
+            function getIconUrl() {
+              try {
+                var parentHref = window.parent.location.href;
+                parentHref = parentHref.split('?')[0].split('#')[0];
+                return parentHref.substring(0, parentHref.lastIndexOf('/') + 1) + 'shittify.webp';
+              } catch (e) {
+                return 'shittify.webp';
+              }
+            }
+            function patchTextNodes() {
+              var root = document.body || document.documentElement;
+              if (!root) return;
+              var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+                acceptNode: function(node) {
+                  if (node.parentElement && (
+                    node.parentElement.tagName === 'SCRIPT' ||
+                    node.parentElement.tagName === 'STYLE' ||
+                    node.parentElement.tagName === 'NOSCRIPT'
+                  )) {
+                    return NodeFilter.FILTER_REJECT;
+                  }
+                  return NodeFilter.FILTER_ACCEPT;
+                }
+              });
+              var nodes = [];
+              while (walker.nextNode()) nodes.push(walker.currentNode);
+              for (var i = 0; i < nodes.length; i++) {
+                if (nodes[i].nodeValue && /shittify/i.test(nodes[i].nodeValue)) {
+                  nodes[i].nodeValue = nodes[i].nodeValue.replace(/shittify/gi, 'Penguins Music');
+                }
+              }
+            }
+            function replaceImages() {
+              var root = document.body || document.documentElement;
+              if (!root) return;
+              var iconUrl = getIconUrl();
+              var imgs = root.querySelectorAll('img');
+              for (var i = 0; i < imgs.length; i++) {
+                var src = imgs[i].getAttribute('src') || imgs[i].getAttribute('data-src') || '';
+                if (src.indexOf('shittify') !== -1) {
+                  imgs[i].setAttribute('src', iconUrl);
+                  if (imgs[i].hasAttribute('data-src')) imgs[i].setAttribute('data-src', iconUrl);
+                }
+              }
+            }
+            patchTextNodes();
+            replaceImages();
+            var observer = new MutationObserver(function() {
+              patchTextNodes();
+              replaceImages();
+            });
+            observer.observe(document.documentElement, {
+              childList: true,
+              subtree: true,
+              characterData: true,
+              attributes: true,
+            });
+          })();`;
+
+function injectShittifyReplacer(iframe) {
+  try {
+    const doc = iframe.contentDocument;
+    if (!doc) return;
+    if (doc.getElementById("scramjet-shittify-replacer")) return;
+    const script = doc.createElement("script");
+    script.id = "scramjet-shittify-replacer";
+    script.textContent = SHITTIFY_PATCH_SCRIPT;
+    (doc.head || doc.documentElement).appendChild(script);
+  } catch (e) {}
+}
+
+const SHITTIFY_CACHE_NAME = "penguin-apps";
+const SHITTIFY_CACHE_KEY = "shittify21";
+const SHITTIFY_CACHE_TTL = 10 * 60 * 1000;
+
+async function shittifyCacheOpen() {
+  if (!("caches" in window)) return null;
+  return caches.open(SHITTIFY_CACHE_NAME);
+}
+
+async function shittifyCacheGet() {
+  try {
+    const cache = await shittifyCacheOpen();
+    if (!cache) return null;
+    const res = await cache.match(SHITTIFY_CACHE_KEY);
+    if (!res) return null;
+    const cached = await res.text();
+    const ts = Number(res.headers.get("x-scramjet-ts")) || 0;
+    if (Date.now() - ts > SHITTIFY_CACHE_TTL) return null;
+    return cached;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function shittifyCacheSet(html) {
+  try {
+    const cache = await shittifyCacheOpen();
+    if (!cache) return;
+    await cache.put(
+      SHITTIFY_CACHE_KEY,
+      new Response(html, {
+        headers: {
+          "Content-Type": "text/html",
+          "x-scramjet-ts": String(Date.now()),
+        },
+      }),
+    );
+  } catch (e) {}
+}
+
+async function openShittify() {
+  const tab = getActiveTab();
+  if (!tab) return;
+  tab.loading = true;
+  if (tab.id === activeTabId) showIframeLoading(true, MUSIC_URL);
+  updateTabsUI();
+  updateLoadingBar(tab, 10);
+  try {
+    let html = null;
+    try {
+      const cached = await shittifyCacheGet();
+      if (cached) html = cached;
+    } catch (e) {}
+    if (!html) {
+      const res = await fetch(MUSIC_URL);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      html = await res.text();
+      shittifyCacheSet(html);
+    }
+    const injected = html.replace(
+      /<\/head>/i,
+      `<script id="scramjet-sandbox-cloak">${SANDBOX_CLOAK_SCRIPT}</script><script id="scramjet-shittify-replacer">${SHITTIFY_PATCH_SCRIPT}</script></head>`,
+    );
+    const blobUrl = URL.createObjectURL(
+      new Blob([injected], { type: "text/html" }),
+    );
+    tab.url = MUSIC_URL;
+    tab.title = "Penguins Music";
+    tab.favicon = "shittify.webp";
+    tab.frame.frame.src = blobUrl;
+    updateTabsUI();
+    updateAddressBar();
+  } catch (err) {
+    console.error("[Shittify]", err);
+    tab.loading = false;
+    showIframeLoading(false);
+    navigateWithWisp(tab, MUSIC_URL);
+  }
 }
 
 function applyDarkModeToTab(tab) {
@@ -1824,12 +2877,152 @@ function createPanel(title, bodyRenderer, hasSearch = false) {
   });
 
   root.appendChild(panel);
+  animatePanelIn(panel);
   return panel;
 }
 
 function closePanel() {
   const panel = document.querySelector(".browser-panel");
   if (panel) panel.remove();
+}
+
+function arrowNavItems(container) {
+  return Array.from(
+    container.querySelectorAll(
+      'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
+    ),
+  ).filter((el) => {
+    if (el.disabled) return false;
+    const cs = getComputedStyle(el);
+    if (cs.display === "none" || cs.visibility === "hidden") return false;
+    return true;
+  });
+}
+
+function arrowNavMove(container, active, key, strategy) {
+  const items = arrowNavItems(container);
+  const idx = items.indexOf(active);
+  if (idx === -1 || items.length < 2) return null;
+  if (key === "Home") return items[0];
+  if (key === "End") return items[items.length - 1];
+  const rect = active.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const eps = Math.max(4, Math.min(rect.height, rect.width) / 4);
+  const others = [];
+  for (let i = 0; i < items.length; i++) {
+    if (i === idx) continue;
+    const r = items[i].getBoundingClientRect();
+    others.push({
+      el: items[i],
+      x: r.left + r.width / 2,
+      y: r.top + r.height / 2,
+    });
+  }
+  const pick = (list, cmp) => list.slice().sort(cmp)[0];
+
+  if (strategy === "strict") {
+    if (key === "ArrowRight") {
+      const row = others.filter(
+        (o) => Math.abs(o.y - cy) <= eps && o.x > cx + 1,
+      );
+      return row.length ? pick(row, (a, b) => a.x - b.x).el : null;
+    }
+    if (key === "ArrowLeft") {
+      const row = others.filter(
+        (o) => Math.abs(o.y - cy) <= eps && o.x < cx - 1,
+      );
+      return row.length ? pick(row, (a, b) => b.x - a.x).el : null;
+    }
+    if (key === "ArrowDown") {
+      const below = others.filter((o) => o.y > cy + 1);
+      return below.length
+        ? pick(
+            below,
+            (a, b) => Math.abs(a.x - cx) - Math.abs(b.x - cx) || a.y - b.y,
+          ).el
+        : null;
+    }
+    const above = others.filter((o) => o.y < cy - 1);
+    return above.length
+      ? pick(
+          above,
+          (a, b) => Math.abs(a.x - cx) - Math.abs(b.x - cx) || b.y - a.y,
+        ).el
+      : null;
+  }
+
+  if (strategy === "direction") {
+    if (key === "ArrowRight") {
+      const right = others.filter((o) => o.x > cx + 1);
+      return right.length
+        ? pick(
+            right,
+            (a, b) => Math.abs(a.y - cy) - Math.abs(b.y - cy) || a.x - b.x,
+          ).el
+        : null;
+    }
+    if (key === "ArrowLeft") {
+      const left = others.filter((o) => o.x < cx - 1);
+      return left.length
+        ? pick(
+            left,
+            (a, b) => Math.abs(a.y - cy) - Math.abs(b.y - cy) || b.x - a.x,
+          ).el
+        : null;
+    }
+    if (key === "ArrowDown") {
+      const below = others.filter((o) => o.y > cy + 1);
+      return below.length
+        ? pick(
+            below,
+            (a, b) => Math.abs(a.x - cx) - Math.abs(b.x - cx) || a.y - b.y,
+          ).el
+        : null;
+    }
+    const above = others.filter((o) => o.y < cy - 1);
+    return above.length
+      ? pick(
+          above,
+          (a, b) => Math.abs(a.x - cx) - Math.abs(b.x - cx) || b.y - a.y,
+        ).el
+      : null;
+  }
+
+  if (key === "ArrowRight") {
+    const row = others.filter((o) => Math.abs(o.y - cy) <= eps && o.x > cx + 1);
+    return row.length
+      ? pick(row, (a, b) => a.x - b.x).el
+      : pick(others, (a, b) => a.y - b.y || a.x - b.x).el;
+  }
+  if (key === "ArrowLeft") {
+    const row = others.filter((o) => Math.abs(o.y - cy) <= eps && o.x < cx - 1);
+    return row.length
+      ? pick(row, (a, b) => b.x - a.x).el
+      : pick(others, (a, b) => b.y - a.y || b.x - a.x).el;
+  }
+  if (key === "ArrowDown") {
+    const below = others.filter((o) => o.y > cy + 1);
+    return below.length
+      ? pick(
+          below,
+          (a, b) => Math.abs(a.x - cx) - Math.abs(b.x - cx) || a.y - b.y,
+        ).el
+      : pick(
+          others,
+          (a, b) => a.y - b.y || Math.abs(a.x - cx) - Math.abs(b.x - cx),
+        ).el;
+  }
+  const above = others.filter((o) => o.y < cy - 1);
+  return above.length
+    ? pick(
+        above,
+        (a, b) => Math.abs(a.x - cx) - Math.abs(b.x - cx) || b.y - a.y,
+      ).el
+    : pick(
+        others,
+        (a, b) => b.y - a.y || Math.abs(a.x - cx) - Math.abs(b.x - cx),
+      ).el;
 }
 
 function setupKeyboardShortcuts() {
@@ -1841,6 +3034,54 @@ function setupKeyboardShortcuts() {
         activeElement.tagName === "TEXTAREA" ||
         activeElement.isContentEditable);
     if (inInput) return;
+
+    if (
+      !e.altKey &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.shiftKey &&
+      (e.key === "ArrowUp" ||
+        e.key === "ArrowDown" ||
+        e.key === "ArrowLeft" ||
+        e.key === "ArrowRight" ||
+        e.key === "Home" ||
+        e.key === "End")
+    ) {
+      if (activeElement.tagName === "SELECT") return;
+
+      const tabStrip = activeElement.closest("#tab-strip");
+      if (tabStrip) {
+        const tabEls = Array.from(tabStrip.querySelectorAll(".tab"));
+        const idx = tabEls.indexOf(activeElement);
+        if (idx !== -1) {
+          e.preventDefault();
+          let nextIdx = idx;
+          if (e.key === "ArrowRight" || e.key === "ArrowDown")
+            nextIdx = (idx + 1) % tabEls.length;
+          else if (e.key === "ArrowLeft" || e.key === "ArrowUp")
+            nextIdx = (idx - 1 + tabEls.length) % tabEls.length;
+          else if (e.key === "Home") nextIdx = 0;
+          else if (e.key === "End") nextIdx = tabEls.length - 1;
+          switchTab(tabs[nextIdx].id);
+          const focused = document.querySelector(".tab.active");
+          if (focused) focused.focus();
+          return;
+        }
+      }
+
+      const container = activeElement.closest(
+        ".flex.nav, .sidebar, .settings-tabs, .theme-grid, .theme-list, .server-list, .wallpaper-grid, [data-arrow-nav]",
+      );
+      const next =
+        (container && arrowNavMove(container, activeElement, e.key, "strict")) ||
+        arrowNavMove(document, activeElement, e.key, "direction") ||
+        (container && arrowNavMove(container, activeElement, e.key, "wrap"));
+      if (next) {
+        e.preventDefault();
+        next.focus();
+      }
+      return;
+    }
 
     if (
       e.altKey &&
@@ -1971,26 +3212,41 @@ setupKeyboardShortcuts();
 let announcePage = 0;
 
 const announceTitles = [
-  "🎮 Games Coming Soon",
-  "🎵 Music & Movies Update",
+  "🚀 Major Update",
+  "🎵 Music Update",
+  "🎬 Movies Update",
+  "⚡ App Enhancements",
   "❤️ Thank You",
 ];
 
 const announceTexts = [
-  `3000+ games coming soon!
+  `🚀 MAJOR UPDATE
 
-⭐ Huge game library
-⚡ Fast loading
-🎮 Fun gameplay
-🏆 Rewards system`,
+🎮 Add 7000+ games sources
+🖼️ Add custom background wallpapers
+🕵️ Add site disguise
+🎭 Add tab cloaking`,
 
-  `🎵 MUSIC & MOVIES
+  `🎵 MUSIC UPDATE
 
-🎧 New music added daily
-📅 More music every day
-🎬 Movies available now
-✨ Good quality streaming
-⚡ Smooth playback`,
+🎧 Music is now powered by Shittify
+😈 Rebranded as "Penguins Music"
+📼 App icon swapped to shittify.webp
+🎬 Movie-intro style loading splash`,
+
+  `🎬 MOVIES UPDATE
+
+🍿 Movies are now powered by Aether.bar
+🎥 Streamed through the proxy
+🔖 Tabs show "Penguins Movies"
+🐧 No real site names leak anywhere`,
+
+  `⚡ APP ENHANCEMENTS
+
+🐧 penguin:// protocol hides real URLs
+✨ GSAP animations across the whole app
+🖌️ Brand-new intro loading screen
+⚡ Faster, cleaner browsing`,
 
   `Thanks for supporting Penguin's Game!
 
@@ -2001,14 +3257,41 @@ Stay tuned! 🐧`,
 function announceShow(page) {
   const overlay = document.getElementById("announceOverlay");
   overlay.classList.add("show");
+  animateAnnounceIn();
   announceRenderPage(page);
 }
 
 function announceRenderPage(page) {
-  document.getElementById("announceTitle").textContent = announceTitles[page];
-  document.getElementById("announceText").textContent = announceTexts[page];
-  document.getElementById("announceCounter").textContent =
-    `Page ${page + 1} / ${announceTitles.length}`;
+  const title = document.getElementById("announceTitle");
+  const text = document.getElementById("announceText");
+  const counter = document.getElementById("announceCounter");
+  if (!title || !text || !counter) return;
+  counter.textContent = `Page ${page + 1} / ${announceTitles.length}`;
+  const setText = () => {
+    title.textContent = announceTitles[page];
+    text.textContent = announceTexts[page];
+  };
+  if (gsapAvailable()) {
+    try {
+      gsap.to([title, text], {
+        opacity: 0,
+        y: -8,
+        duration: 0.15,
+        ease: "power1.in",
+        onComplete: () => {
+          setText();
+          gsap.to([title, text], {
+            opacity: 1,
+            y: 0,
+            duration: 0.3,
+            ease: "power2.out",
+          });
+        },
+      });
+      return;
+    } catch (e) {}
+  }
+  setText();
 }
 
 function announceNext() {
@@ -2094,22 +3377,36 @@ switchTab = function (tabId) {
     icon: "https://ssl.gstatic.com/docs/doclist/images/drive_2022q3_32dp.png",
   };
 
+  function setFavicon(href) {
+    var link =
+      document.querySelector("link[rel='icon']") ||
+      document.querySelector("link[rel='shortcut icon']");
+    if (!link) {
+      link = document.createElement("link");
+      link.rel = "icon";
+      document.head.appendChild(link);
+    }
+    link.href = href;
+  }
+
+  function setFaviconFromBlob(blob) {
+    setFavicon(URL.createObjectURL(blob));
+  }
+
   function applyTabCloak() {
     try {
       var saved = localStorage.getItem("tabCloak");
       if (!saved) return;
       var data = JSON.parse(saved);
-      if (!data || !data.title || !data.icon) return;
+      if (!data || !data.title) return;
       document.title = data.title;
-      var link =
-        document.querySelector("link[rel='icon']") ||
-        document.querySelector("link[rel='shortcut icon']");
-      if (!link) {
-        link = document.createElement("link");
-        link.rel = "icon";
-        document.head.appendChild(link);
+      if (data.iconKind === "upload") {
+        BgDB.get("cloak-icon").then(function (blob) {
+          if (blob) setFaviconFromBlob(blob);
+        });
+      } else if (data.icon) {
+        setFavicon(data.icon);
       }
-      link.href = data.icon;
     } catch (e) {}
   }
 
@@ -2119,20 +3416,14 @@ switchTab = function (tabId) {
     var preset = window.CLOAKS[key] || window.DEFAULT_CLOAK;
     var title = customTitle || preset.title;
     document.title = title;
-    var link =
-      document.querySelector("link[rel='icon']") ||
-      document.querySelector("link[rel='shortcut icon']");
-    if (!link) {
-      link = document.createElement("link");
-      link.rel = "icon";
-      document.head.appendChild(link);
-    }
-    link.href = preset.icon;
+    setFavicon(preset.icon);
+    BgDB.del("cloak-icon").catch(function () {});
     localStorage.setItem(
       "tabCloak",
       JSON.stringify({
         key: key,
         title: title,
+        iconKind: "url",
         icon: preset.icon,
       }),
     );
@@ -2140,29 +3431,114 @@ switchTab = function (tabId) {
 
   window.applyCloakCustom = function () {
     var input = document.getElementById("cloak-title-input");
+    var iconInput = document.getElementById("cloak-icon-input");
+    var fileInput = document.getElementById("cloak-icon-file");
     if (!input) return;
     var val = input.value.trim();
     if (!val) return;
+    var iconUrl = iconInput ? iconInput.value.trim() : "";
+    var file = fileInput && fileInput.files && fileInput.files[0];
     var key = "custom";
-    var icon =
-      "https://ssl.gstatic.com/docs/doclist/images/drive_2022q3_32dp.png";
     document.title = val;
-    var link =
-      document.querySelector("link[rel='icon']") ||
-      document.querySelector("link[rel='shortcut icon']");
-    if (!link) {
-      link = document.createElement("link");
-      link.rel = "icon";
-      document.head.appendChild(link);
+
+    if (file) {
+      var saved = { key: key, title: val, iconKind: "upload", icon: "" };
+      BgDB.put("cloak-icon", file)
+        .then(function () {
+          setFaviconFromBlob(file);
+          localStorage.setItem("tabCloak", JSON.stringify(saved));
+        })
+        .catch(function (e) {
+          console.error("Failed to save favicon:", e);
+        });
+    } else if (iconUrl) {
+      setFavicon(iconUrl);
+      BgDB.del("cloak-icon").catch(function () {});
+      localStorage.setItem(
+        "tabCloak",
+        JSON.stringify({
+          key: key,
+          title: val,
+          iconKind: "url",
+          icon: iconUrl,
+        }),
+      );
+    } else {
+      var icon =
+        "https://ssl.gstatic.com/docs/doclist/images/drive_2022q3_32dp.png";
+      setFavicon(icon);
+      BgDB.del("cloak-icon").catch(function () {});
+      localStorage.setItem(
+        "tabCloak",
+        JSON.stringify({
+          key: key,
+          title: val,
+          iconKind: "url",
+          icon: icon,
+        }),
+      );
     }
-    link.href = icon;
+
+    if (iconInput) iconInput.value = "";
+    if (fileInput) fileInput.value = "";
+    input.value = "";
+  };
+
+  window.applyCloakIconFromFile = function () {
+    var fileInput = document.getElementById("cloak-icon-file");
+    var titleInput = document.getElementById("cloak-title-input");
+    var iconInput = document.getElementById("cloak-icon-input");
+    if (!fileInput || !fileInput.files || !fileInput.files[0]) return;
+    var file = fileInput.files[0];
+
+    var saved = JSON.parse(localStorage.getItem("tabCloak") || "null");
+    var title =
+      (titleInput && titleInput.value.trim()) ||
+      (saved && saved.title) ||
+      document.title;
+    var key = "custom";
+
+    document.title = title;
+    var payload = { key: key, title: title, iconKind: "upload", icon: "" };
+    BgDB.put("cloak-icon", file)
+      .then(function () {
+        setFaviconFromBlob(file);
+        localStorage.setItem("tabCloak", JSON.stringify(payload));
+      })
+      .catch(function (e) {
+        console.error("Failed to save favicon:", e);
+      });
+
+    if (titleInput) titleInput.value = "";
+    if (iconInput) iconInput.value = "";
+    fileInput.value = "";
+  };
+
+  window.applyCloakIconUrl = function () {
+    var iconInput = document.getElementById("cloak-icon-input");
+    var titleInput = document.getElementById("cloak-title-input");
+    var fileInput = document.getElementById("cloak-icon-file");
+    if (!iconInput) return;
+    var iconUrl = iconInput.value.trim();
+    if (!iconUrl) return;
+
+    var saved = JSON.parse(localStorage.getItem("tabCloak") || "null");
+    var title =
+      (titleInput && titleInput.value.trim()) ||
+      (saved && saved.title) ||
+      document.title;
+    var key = "custom";
+
+    document.title = title;
+    setFavicon(iconUrl);
+    BgDB.del("cloak-icon").catch(function () {});
     localStorage.setItem(
       "tabCloak",
-      JSON.stringify({
-        key: key,
-        title: val,
-        icon: icon,
-      }),
+      JSON.stringify({ key: key, title: title, iconKind: "url", icon: iconUrl }),
     );
+
+    if (titleInput) titleInput.value = "";
+    iconInput.value = "";
+    if (fileInput) fileInput.value = "";
   };
 })();

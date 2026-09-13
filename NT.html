@@ -9,6 +9,7 @@
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
     />
+    <link rel="stylesheet" href="themes.css" />
     <style>
       @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
 
@@ -77,6 +78,41 @@
         align-items: center;
         justify-content: center;
         padding: 60px 30px;
+      }
+
+      html[data-custom-bg] body {
+        background: transparent;
+      }
+
+      * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--border-light) transparent;
+      }
+
+      *::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+      }
+
+      *::-webkit-scrollbar-track {
+        background: transparent;
+      }
+
+      *::-webkit-scrollbar-thumb {
+        background: var(--border-light);
+        border-radius: 4px;
+        border: 2px solid transparent;
+        background-clip: content-box;
+      }
+
+      *::-webkit-scrollbar-thumb:hover {
+        background: var(--accent-dim);
+        border: 2px solid transparent;
+        background-clip: content-box;
+      }
+
+      *::-webkit-scrollbar-corner {
+        background: transparent;
       }
 
       .brand {
@@ -233,6 +269,22 @@
         }
       }
     </style>
+    <script>
+      try {
+        const saved = localStorage.getItem("selectedTheme");
+        if (saved) document.documentElement.dataset.theme = saved;
+        if (localStorage.getItem("customBgActive") === "1")
+          document.documentElement.dataset.customBg = "";
+        const custom = localStorage.getItem("customColors");
+        if (custom) {
+          const colors = JSON.parse(custom);
+          const root = document.documentElement;
+          for (const [k, v] of Object.entries(colors)) {
+            root.style.setProperty(k, v);
+          }
+        }
+      } catch (e) {}
+    </script>
   </head>
 
   <body>
@@ -385,6 +437,8 @@
           for (const [key, value] of Object.entries(e.data.vars)) {
             root.style.setProperty(key, value);
           }
+          if (e.data.customBg) root.dataset.customBg = "";
+          else root.removeAttribute("data-custom-bg");
         }
       });
 

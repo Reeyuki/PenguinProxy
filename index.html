@@ -1,62 +1,1115 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Penguin</title>
-    <link rel="icon" href="logo.webp" type="image/webp" />
-    <link rel="stylesheet" href="style.css" />
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
-    />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap"
-      rel="stylesheet"
-    />
-    <script
-      src="https://cdn.jsdelivr.net/gh/Destroyed12121/Staticsj@main/JS/scramjet.all.js"
-      defer
-    ></script>
-    <script src="https://cdn.jsdelivr.net/npm/magic-snowflakes@latest/dist/snowflakes.min.js"></script>
-    <script type="module">
-      import * as BareMux from "https://cdn.jsdelivr.net/npm/@mercuryworkshop/bare-mux/dist/index.mjs";
-      window.BareMux = BareMux;
-    </script>
-    <script defer src="script.js"></script>
-    <link rel="canonical" href="https://tickles.store/reactive" />
-  </head>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Riverside High School | Where Leaders Rise</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Lato:wght@300;400;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --navy: #0f2044;
+      --navy2: #1a3260;
+      --gold: #b8962e;
+      --gold2: #d4af50;
+      --cream: #faf8f3;
+      --white: #ffffff;
+      --charcoal: #1c1c1c;
+      --muted: #6b7280;
+      --border: #e5e1d8;
+    }
 
-  <body>
-    <div id="app"></div>
+    html { scroll-behavior: smooth; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
 
-    <div class="announce-overlay" id="announceOverlay">
-      <div class="announce-panel">
-        <div class="announce-header">
-          <div class="title">🐧 Penguin's Game</div>
-          <div class="subtitle">🌙 Midnight Update Center</div>
+    body {
+      font-family: 'Lato', sans-serif;
+      background: var(--cream);
+      color: var(--charcoal);
+      overflow-x: hidden;
+    }
+
+    .util-bar {
+      background: var(--navy);
+      border-bottom: 2px solid var(--gold);
+      padding: 7px 5%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      color: rgba(255, 255, 255, 0.6);
+      gap: 20px;
+    }
+    .util-bar span { white-space: nowrap; }
+    .util-bar a { color: rgba(255, 255, 255, 0.6); text-decoration: none; margin-left: 18px; transition: color .2s; }
+    .util-bar a:hover { color: var(--gold2); }
+    .util-socials { display: flex; gap: 14px; align-items: center; }
+    .util-socials a { margin: 0; display: flex; align-items: center; gap: 5px; }
+    .util-socials svg { width: 13px; height: 13px; fill: var(--gold); }
+
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 200;
+      background: var(--white);
+      border-bottom: 3px solid var(--gold);
+      box-shadow: 0 2px 20px rgba(0, 0, 0, 0.08);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 5%;
+      height: 72px;
+    }
+
+    .nav-logo {
+      font-family: 'Times New Roman', 'Playfair Display', serif;
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--navy);
+      letter-spacing: 0.02em;
+      display: flex;
+      align-items: center;
+      text-decoration: none;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      list-style: none;
+    }
+    .nav-links a {
+      display: block;
+      padding: 8px 16px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--navy);
+      text-decoration: none;
+      border-radius: 3px;
+      transition: background .2s, color .2s;
+      white-space: nowrap;
+    }
+    .nav-links a:hover { background: var(--navy); color: var(--white); }
+    .nav-links .nav-enroll {
+      background: var(--gold);
+      color: var(--navy) !important;
+      margin-left: 8px;
+    }
+    .nav-links .nav-enroll:hover { background: var(--gold2); }
+
+    #home {
+      height: 100vh;
+      min-height: 600px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      color: white;
+      overflow: hidden;
+    }
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(to bottom, rgba(15, 32, 68, 0.82) 0%, rgba(15, 32, 68, 0.55) 60%, rgba(15, 32, 68, 0.9) 100%),
+        url('https://images.unsplash.com/photo-1580582932707-520aed937b7b?w=1600&q=85') center/cover no-repeat;
+      animation: heroKen 20s ease-in-out infinite alternate;
+    }
+    .hero-content { position: relative; z-index: 2; padding: 0 5%; max-width: 900px; }
+    .hero-eyebrow {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--gold2);
+      border-top: 1px solid var(--gold);
+      border-bottom: 1px solid var(--gold);
+      padding: 6px 18px;
+      margin-bottom: 28px;
+    }
+    .hero-content h1 {
+      font-family: 'Times New Roman', 'Playfair Display', serif;
+      font-size: clamp(2.8rem, 8vw, 5.5rem);
+      font-weight: 700;
+      font-style: italic;
+      line-height: 1.1;
+      margin-bottom: 24px;
+      text-shadow: 0 2px 30px rgba(0, 0, 0, 0.3);
+    }
+    .hero-content p {
+      font-size: clamp(1rem, 2vw, 1.15rem);
+      color: rgba(255, 255, 255, 0.82);
+      max-width: 560px;
+      margin: 0 auto 36px;
+      line-height: 1.75;
+      font-weight: 300;
+    }
+    .hero-btns { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+    .btn-gold {
+      background: var(--gold);
+      color: var(--navy);
+      padding: 14px 32px;
+      font-weight: 900;
+      font-size: 0.82rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      text-decoration: none;
+      border-radius: 2px;
+      transition: background .2s, transform .15s;
+      display: inline-block;
+    }
+    .btn-gold:hover { background: var(--gold2); transform: translateY(-2px); }
+    .btn-start-class {
+      font-size: 1.35rem;
+      padding: 20px 60px;
+      letter-spacing: 0.15em;
+    }
+    .btn-ghost {
+      border: 2px solid rgba(255, 255, 255, 0.5);
+      color: white;
+      padding: 14px 32px;
+      font-weight: 700;
+      font-size: 0.82rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      text-decoration: none;
+      border-radius: 2px;
+      transition: border-color .2s, background .2s;
+    }
+    .btn-ghost:hover { border-color: white; background: rgba(255, 255, 255, 0.1); }
+    .hero-scroll {
+      position: absolute;
+      bottom: 36px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      color: rgba(255, 255, 255, 0.5);
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      animation: bounce 2s infinite;
+      text-decoration: none;
+    }
+    .hero-scroll svg { width: 20px; height: 20px; stroke: var(--gold); fill: none; }
+    @keyframes bounce { 0%, 100% { transform: translateX(-50%) translateY(0) } 50% { transform: translateX(-50%) translateY(6px) } }
+
+    .stats-overlap {
+      max-width: 1200px;
+      margin: -70px auto 0;
+      position: relative;
+      z-index: 10;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: var(--white);
+      box-shadow: 0 40px 80px rgba(0, 0, 0, 0.14);
+    }
+    .stat-cell {
+      padding: 3.5rem 2rem;
+      text-align: center;
+      border-right: 1px solid var(--border);
+      transition: background .3s;
+    }
+    .stat-cell:last-child { border-right: none; }
+    .stat-cell:hover { background: var(--cream); }
+    .stat-cell h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 2.6rem;
+      color: var(--navy);
+      margin-bottom: 6px;
+    }
+    .stat-cell p {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: var(--gold);
+    }
+
+    section { scroll-margin-top: 72px; }
+
+    .section-wrap {
+      max-width: 1300px;
+      margin: 0 auto;
+      padding: 8rem 5%;
+    }
+
+    .section-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .section-label::after {
+      content: '';
+      flex: 1;
+      max-width: 60px;
+      height: 1px;
+      background: var(--gold);
+      opacity: 0.5;
+    }
+
+    .section-heading {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2.2rem, 5vw, 3.5rem);
+      line-height: 1.1;
+      color: var(--navy);
+      margin-bottom: 1.5rem;
+    }
+
+    .section-sub {
+      font-size: 1rem;
+      color: var(--muted);
+      line-height: 1.8;
+      max-width: 640px;
+    }
+
+    #about { background: var(--cream); }
+    .about-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.1fr;
+      gap: 6rem;
+      align-items: center;
+    }
+    .about-img-wrap { position: relative; }
+    .about-img-wrap img {
+      width: 100%;
+      height: 560px;
+      object-fit: cover;
+      object-position: center;
+      display: block;
+    }
+    .about-badge {
+      position: absolute;
+      bottom: -24px;
+      right: -24px;
+      width: 120px;
+      height: 120px;
+      background: var(--navy);
+      border: 3px solid var(--gold);
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 12px;
+    }
+    .about-badge .yr { font-family: 'Playfair Display', serif; font-size: 1.5rem; color: var(--gold); font-weight: 700; line-height: 1; }
+    .about-badge .est { font-size: 0.55rem; letter-spacing: 0.18em; text-transform: uppercase; color: rgba(255, 255, 255, 0.7); margin-top: 4px; }
+    .about-text { padding-bottom: 48px; }
+    .about-text p { font-size: 1rem; line-height: 1.9; color: var(--muted); margin-bottom: 1.2rem; }
+    .signature-block { margin-top: 2.5rem; }
+    .signature { font-family: 'Playfair Display', serif; font-style: italic; font-size: 1.6rem; color: var(--gold); }
+    .sig-title { font-size: 0.7rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); margin-top: 4px; font-weight: 700; }
+
+    #academics { background: var(--white); }
+    .pillars-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2rem;
+      margin-top: 4rem;
+    }
+    .pillar {
+      border: 1px solid var(--border);
+      overflow: hidden;
+      transition: transform .3s, box-shadow .3s, border-color .3s;
+      background: var(--white);
+    }
+    .pillar:hover { transform: translateY(-8px); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.1); border-color: var(--gold); }
+    .pillar img { width: 100%; height: 240px; object-fit: cover; object-position: center; display: block; transition: transform .4s; }
+    .pillar-body { padding: 2.5rem 2rem; }
+    .pillar-num { font-size: 0.65rem; font-weight: 700; letter-spacing: 0.2em; color: var(--gold); text-transform: uppercase; margin-bottom: 10px; }
+    .pillar-body h3 { font-family: 'Playfair Display', serif; font-size: 1.5rem; color: var(--navy); margin-bottom: 14px; }
+    .pillar-body p { font-size: 0.9rem; line-height: 1.8; color: var(--muted); }
+
+    #athletics {
+      background: var(--navy);
+      color: white;
+      position: relative;
+      overflow: hidden;
+    }
+    #athletics::before {
+      content: 'RAMS';
+      position: absolute;
+      right: -40px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-family: 'Playfair Display', serif;
+      font-size: 18vw;
+      font-weight: 900;
+      color: rgba(255, 255, 255, 0.03);
+      pointer-events: none;
+      line-height: 1;
+    }
+    #athletics .section-heading { color: white; }
+    #athletics .section-sub { color: rgba(255, 255, 255, 0.65); }
+    .ath-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 5rem;
+      align-items: center;
+      margin-top: 4rem;
+    }
+    .ath-img img { width: 100%; height: 480px; object-fit: cover; object-position: center; display: block; }
+    .ath-stats { display: flex; flex-direction: column; gap: 24px; }
+    .ath-stat-item {
+      border-left: 3px solid var(--gold);
+      padding: 18px 24px;
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .ath-stat-item h3 { font-family: 'Playfair Display', serif; font-size: 2rem; color: var(--gold); margin-bottom: 4px; }
+    .ath-stat-item p { font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(255, 255, 255, 0.6); }
+
+    #news { background: var(--cream); }
+    .news-featured {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 0;
+      border: 1px solid var(--border);
+      background: white;
+      margin-top: 4rem;
+      margin-bottom: 2rem;
+    }
+    .news-featured-img img { width: 100%; height: 100%; min-height: 340px; object-fit: cover; object-position: center; display: block; }
+    .news-featured-body {
+      padding: 3.5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .news-tag { font-size: 0.65rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); margin-bottom: 14px; }
+    .news-featured-body h3 { font-family: 'Playfair Display', serif; font-size: 1.7rem; line-height: 1.3; color: var(--navy); margin-bottom: 16px; }
+    .news-featured-body p { font-size: 0.92rem; line-height: 1.8; color: var(--muted); }
+    .read-more {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 20px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--navy);
+      text-decoration: none;
+      border-bottom: 2px solid var(--gold);
+      padding-bottom: 3px;
+      width: fit-content;
+      transition: color .2s;
+    }
+    .read-more:hover { color: var(--gold); }
+    .news-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.5rem;
+    }
+    .news-card {
+      background: white;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      transition: transform .25s, box-shadow .25s;
+    }
+    .news-card:hover { transform: translateY(-5px); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.09); }
+    .news-card img { width: 100%; height: 180px; object-fit: cover; object-position: center; display: block; }
+    .news-card-body { padding: 1.6rem; }
+    .news-card-body h4 { font-family: 'Playfair Display', serif; font-size: 1.05rem; color: var(--navy); line-height: 1.4; margin: 8px 0 10px; }
+    .news-card-body p { font-size: 0.82rem; color: var(--muted); line-height: 1.7; }
+    .news-meta { font-size: 0.72rem; color: var(--muted); margin-top: 12px; }
+
+    #events { background: var(--white); }
+    .events-layout {
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      gap: 4rem;
+      margin-top: 4rem;
+    }
+    .events-list { display: flex; flex-direction: column; gap: 0; }
+    .event-row {
+      display: flex;
+      gap: 0;
+      border-bottom: 1px solid var(--border);
+      transition: background .2s;
+      text-decoration: none;
+      color: inherit;
+    }
+    .event-row:first-child { border-top: 1px solid var(--border); }
+    .event-row:hover { background: var(--cream); }
+    .event-date-box {
+      background: var(--navy);
+      color: white;
+      width: 80px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 10px;
+      text-align: center;
+    }
+    .event-date-box .mo { font-size: 0.6rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); font-weight: 700; }
+    .event-date-box .dy { font-family: 'Playfair Display', serif; font-size: 2rem; font-weight: 700; line-height: 1; }
+    .event-info { padding: 20px 24px; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+    .event-info h4 { font-size: 1rem; font-weight: 700; color: var(--navy); }
+    .event-info p { font-size: 0.82rem; color: var(--muted); }
+    .event-time { font-size: 0.72rem; color: var(--gold); font-weight: 700; letter-spacing: 0.06em; }
+    .events-sidebar-widget {
+      background: var(--navy);
+      padding: 2.5rem;
+      color: white;
+      align-self: start;
+      position: sticky;
+      top: 90px;
+    }
+    .events-sidebar-widget h3 { font-family: 'Playfair Display', serif; font-size: 1.4rem; color: var(--gold); margin-bottom: 1rem; border-bottom: 1px solid rgba(255, 255, 255, 0.1); padding-bottom: 1rem; }
+    .quick-link { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.07); font-size: 0.85rem; color: rgba(255, 255, 255, 0.75); text-decoration: none; transition: color .2s; }
+    .quick-link:hover { color: var(--gold2); }
+    .quick-link::before { content: '›'; font-size: 1.1rem; color: var(--gold); }
+
+    #contact { background: var(--cream); }
+    .contact-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5rem;
+      align-items: start;
+      margin-top: 4rem;
+    }
+    .contact-info p { font-size: 0.95rem; line-height: 1.9; color: var(--muted); margin-bottom: 2rem; }
+    .contact-detail { display: flex; flex-direction: column; gap: 16px; }
+    .contact-row { display: flex; gap: 16px; align-items: flex-start; }
+    .contact-icon { width: 40px; height: 40px; background: var(--navy); border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .contact-icon svg { width: 18px; height: 18px; fill: var(--gold); }
+    .contact-row h5 { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.15em; color: var(--gold); font-weight: 700; margin-bottom: 2px; }
+    .contact-row p { font-size: 0.88rem; color: var(--muted); line-height: 1.6; }
+    .social-row { display: flex; gap: 12px; margin-top: 2rem; }
+    .social-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      background: var(--navy);
+      color: white;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      text-decoration: none;
+      transition: background .2s;
+    }
+    .social-btn svg { width: 15px; height: 15px; fill: var(--gold); }
+    .social-btn:hover { background: var(--navy2); }
+    .contact-form-side { background: white; border: 1px solid var(--border); padding: 3rem; }
+    .contact-form-side h3 { font-family: 'Playfair Display', serif; font-size: 1.5rem; color: var(--navy); margin-bottom: 1.5rem; }
+    .form-group { margin-bottom: 1.2rem; }
+    .form-group label { display: block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; color: var(--navy); margin-bottom: 6px; }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      background: var(--cream);
+      font-family: 'Lato', sans-serif;
+      font-size: 0.9rem;
+      color: var(--charcoal);
+      outline: none;
+      transition: border-color .2s;
+    }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--gold); }
+    .form-group textarea { height: 110px; resize: vertical; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .submit-btn {
+      width: 100%;
+      background: var(--navy);
+      color: white;
+      padding: 14px;
+      font-family: 'Lato', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      border: none;
+      cursor: pointer;
+      transition: background .2s;
+      margin-top: 8px;
+    }
+    .submit-btn:hover { background: var(--gold); color: var(--navy); }
+
+    footer {
+      background: #080f1f;
+      border-top: 3px solid var(--gold);
+      padding: 6rem 5% 3rem;
+      color: rgba(255, 255, 255, 0.55);
+    }
+    .footer-grid {
+      max-width: 1300px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1fr;
+      gap: 4rem;
+      padding-bottom: 4rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .footer-brand h2 {
+      font-family: 'Times New Roman', serif;
+      font-size: 1.5rem;
+      color: white;
+      margin-bottom: 1rem;
+    }
+    .footer-brand p { font-size: 0.85rem; line-height: 1.8; margin-bottom: 1.5rem; }
+    .footer-socials { display: flex; gap: 10px; }
+    .footer-social-icon {
+      width: 36px;
+      height: 36px;
+      border: 1px solid rgba(184, 150, 46, 0.3);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background .2s, border-color .2s;
+      text-decoration: none;
+    }
+    .footer-social-icon svg { width: 15px; height: 15px; fill: rgba(255, 255, 255, 0.6); transition: fill .2s; }
+    .footer-social-icon:hover { background: var(--gold); border-color: var(--gold); }
+    .footer-social-icon:hover svg { fill: var(--navy); }
+    .footer-col h4 {
+      font-family: 'Playfair Display', serif;
+      color: var(--gold);
+      font-size: 0.85rem;
+      margin-bottom: 1.2rem;
+      letter-spacing: 0.05em;
+    }
+    .footer-col ul { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    .footer-col ul li a { font-size: 0.82rem; color: rgba(255, 255, 255, 0.5); text-decoration: none; transition: color .2s; display: flex; align-items: center; gap: 6px; }
+    .footer-col ul li a::before { content: '›'; color: var(--gold); }
+    .footer-col ul li a:hover { color: var(--gold2); }
+    .footer-bottom {
+      max-width: 1300px;
+      margin: 3rem auto 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+      color: rgba(255, 255, 255, 0.28);
+      gap: 20px;
+    }
+    .school-dots { display: flex; gap: 8px; align-items: center; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; }
+
+    @media (max-width: 1024px) {
+      .about-grid, .ath-grid, .contact-grid { grid-template-columns: 1fr; }
+      .about-img-wrap img, .ath-img img { height: 360px; }
+      .pillars-grid { grid-template-columns: 1fr 1fr; }
+      .news-featured { grid-template-columns: 1fr; }
+      .events-layout { grid-template-columns: 1fr; }
+      .footer-grid { grid-template-columns: 1fr 1fr; }
+      .stats-overlap { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 680px) {
+      .pillars-grid, .news-grid { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+      .footer-grid { grid-template-columns: 1fr; }
+      .form-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="util-bar">
+  <span>📍 400 Riverside Drive, Millbrook, CA | ☎ (714) 555-0192 | ✉ info@riversidehigh.edu</span>
+  <div class="util-socials">
+    <a href="https://www.facebook.com/RiversideHS/">
+      <svg viewBox="0 0 24 24"><path d="M24 12.07C24 5.41 18.63 0 12 0S0 5.41 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.04V9.41c0-3.02 1.8-4.7 4.54-4.7 1.31 0 2.68.24 2.68.24v2.97h-1.5c-1.5 0-1.96.93-1.96 1.89v2.26h3.32l-.53 3.49h-2.79V24C19.61 23.1 24 18.1 24 12.07z"/></svg>
+      Facebook
+    </a>
+    <a href="https://x.com/riversidelcps">
+      <svg viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+      Twitter/X
+    </a>
+    <a href="https://www.instagram.com/riversidedpsnc/">
+      <svg viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+      Instagram
+    </a>
+  </div>
+</div>
+
+<nav>
+  <a href="#home" class="nav-logo">
+    <div class="crest">
+      <svg viewBox="0 0 40 40">
+        <path d="M20 4L4 14v12c0 8 7 13 16 16 9-3 16-8 16-16V14L20 4z" opacity=".25"/>
+        <path d="M20 2L2 13v13c0 9 7.5 14.5 18 17.5C30.5 40.5 38 35 38 26V13L20 2zm0 3l16 10v11c0 7.5-6.5 12.5-16 15-9.5-2.5-16-7.5-16-15V15L20 5z" fill="#b8962e"/>
+        <text x="20" y="26" text-anchor="middle" font-size="11" font-weight="bold" fill="#b8962e" font-family="Times New Roman">R</text>
+      </svg>
+    </div>
+    Riverside High School
+  </a>
+  <ul class="nav-links">
+    <li><a href="#home">Home</a></li>
+    <li><a href="#about">About</a></li>
+    <li><a href="#academics">Academics</a></li>
+    <li><a href="#athletics">Athletics</a></li>
+    <li><a href="#news">News</a></li>
+    <li><a href="#events">Events</a></li>
+    <li><a href="#contact">Contact</a></li>
+    <li><a href="#contact" class="nav-enroll">Enroll Now</a></li>
+  </ul>
+</nav>
+
+<section id="home">
+  <div class="hero-bg"></div>
+  <div class="hero-content">
+    <span class="hero-eyebrow">Founded 1952 · Millbrook, California</span>
+    <h1>Where Leaders<br>Are Born Rise</h1>
+    <p>At Riverside High School, we cultivate scholars, athletes, artists, and citizens — preparing every student for a life of purpose, integrity, and excellence.</p>
+    <div class="hero-btns">
+      <a href="penguin.html" class="btn-gold btn-start-class">Start Class</a>
+      <a href="#about" class="btn-ghost">Our Story</a>
+    </div>
+  </div>
+  <a href="#about" class="hero-scroll">
+    <svg viewBox="0 0 24 24" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+    Scroll
+  </a>
+</section>
+
+<div class="stats-overlap">
+  <div class="stat-cell"><h2>2,400+</h2><p>Students Enrolled</p></div>
+  <div class="stat-cell"><h2>97%</h2><p>Graduation Rate</p></div>
+  <div class="stat-cell"><h2>$4.2M</h2><p>Scholarships Awarded</p></div>
+  <div class="stat-cell"><h2>08:1</h2><p>Student–Faculty Ratio</p></div>
+</div>
+
+<section id="about">
+  <div class="section-wrap">
+    <div class="about-grid">
+      <div class="about-img-wrap">
+        <img referrerpolicy="no-referrer" decoding="async" loading="lazy" src="https://images.unsplash.com/photo-1560250097-0b93528c311a?w=800&q=80" alt="Principal" onerror="this.onerror=null;this.src='data:image/svg+xml;charset=UTF-8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%271200%27 height=%27800%27 viewBox=%270 0 1200 800%27%3E%3Crect width=%271200%27 height=%27800%27 fill=%27%23e9eef5%27/%3E%3Ctext x=%2750%25%27 y=%2750%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27%236b7280%27 font-family=%27Arial,Helvetica,sans-serif%27 font-size=%2742%27%3Eimage unavailable%3C/text%3E%3C/svg%3E'">
+        <div class="about-badge">
+          <span class="yr">1952</span>
+          <span class="est">Est.</span>
         </div>
-        <div class="announce-body">
-          <div class="announce-card">
-            <h2 id="announceTitle">🎮 Games Coming Soon</h2>
-            <p id="announceText">Loading...</p>
-          </div>
-        </div>
-        <div class="announce-footer">
-          <button class="announce-btn prev" onclick="announcePrev()">
-            ⬅ Prev
-          </button>
-          <button class="announce-btn next" onclick="announceNext()">
-            Next ➡
-          </button>
-          <button class="announce-btn exit" onclick="announceClose()">
-            ✖ Exit
-          </button>
-          <div class="announce-counter" id="announceCounter"></div>
+      </div>
+      <div class="about-text">
+        <div class="section-label">Our Story</div>
+        <h2 class="section-heading">A Legacy Built on Excellence</h2>
+        <p>Founded in 1952, Riverside High School has spent over seven decades shaping the minds and characters of young people in Millbrook and the greater California community. What began as a modest campus of 300 students has grown into one of the state's most celebrated public high schools — without ever losing sight of what matters most: the individual student.</p>
+        <p>We believe that a great education is not the delivery of information alone, but the cultivation of curiosity, resilience, and empathy. Every program, every extracurricular, every hallway conversation is designed with that belief at its core.</p>
+        <p>Our alumni lead Fortune 500 companies, win Olympic medals, create art that moves nations, and serve their communities with quiet dignity. We are proud of every one of them — and of the students who will join their ranks.</p>
+        <div class="signature-block">
+          <div class="signature">Dr. Margaret Holloway</div>
+          <div class="sig-title">Principal, Riverside High School</div>
         </div>
       </div>
     </div>
-  </body>
+  </div>
+</section>
+
+<section id="academics">
+  <div class="section-wrap">
+    <div class="section-label">Academic Excellence</div>
+    <h2 class="section-heading">Six Pillars of Learning</h2>
+    <p class="section-sub">From Advanced Placement to the arts, our programs are designed to challenge every student and unlock their unique potential.</p>
+    <div class="pillars-grid">
+      <div class="pillar">
+        <img referrerpolicy="no-referrer" decoding="async" loading="lazy" src="https://images.unsplash.com/photo-1497633762265-9d179a990aa6?w=600&q=80" alt="Humanities" onerror="this.onerror=null;this.src='data:image/svg+xml;charset=UTF-8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%271200%27 height=%27800%27 viewBox=%270 0 1200 800%27%3E%3Crect width=%271200%27 height=%27800%27 fill=%27%23e9eef5%27/%3E%3Ctext x=%2750%25%27 y=%2750%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27%236b7280%27 font-family=%27Arial,Helvetica,sans-serif%27 font-size=%2742%27%3Eimage unavailable%3C/text%3E%3C/svg%3E'">
+        <div class="pillar-body">
+          <div class="pillar-num">01 — Humanities</div>
+          <h3>Classical Humanities</h3>
+          <p>Students engage with the foundational texts of civilization, developing rhetoric, critical thinking, and the empathy required to lead in a complex world.</p>
+        </div>
+      </div>
+      <div class="pillar">
+        <img referrerpolicy="no-referrer" decoding="async" loading="lazy" src="https://images.unsplash.com/photo-1532094349884-543bc11b234d?w=600&q=80" alt="STEM" onerror="this.onerror=null;this.src='data:image/svg+xml;charset=UTF-8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%271200%27 height=%27800%27 viewBox=%270 0 1200 800%27%3E%3Crect width=%271200%27 height=%27800%27 fill=%27%23e9eef5%27/%3E%3Ctext x=%2750%25%27 y=%2750%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27%236b7280%27 font-family=%27Arial,Helvetica,sans-serif%27 font-size=%2742%27%3Eimage unavailable%3C/text%3E%3C/svg%3E'">
+        <div class="pillar-body">
+          <div class="pillar-num">02 — STEM</div>
+          <h3>Science Engineering</h3>
+          <p>State-of-the-art labs and a direct university partnership allow students to conduct college-level research from their sophomore year onward.</p>
+        </div>
+      </div>
+      <div class="pillar">
+        <img referrerpolicy="no-referrer" decoding="async" loading="lazy" src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=600&q=80" alt="Arts" onerror="this.onerror=null;this.src='data:image/svg+xml;charset=UTF-8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%271200%27 height=%27800%27 viewBox=%270 0 1200 800%27%3E%3Crect width=%271200%27 height=%27800%27 fill=%27%23e9eef5%27/%3E%3Ctext x=%2750%25%27 y=%2750%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27%236b7280%27 font-family=%27Arial,Helvetica,sans-serif%27 font-size=%2742%27%3Eimage unavailable%3C/text%3E%3C/svg%3E'">
+        <div class="pillar-body">
+          <div class="pillar-num">03 — Arts</div>
+          <h3>Visual Performing Arts</h3>
+          <p>Conservatory-style programs in music, theater, dance, and fine arts develop disciplined mastery and authentic creative expression.</p>
+        </div>
+      </div>
+      <div class="pillar">
+        <img referrerpolicy="no-referrer" decoding="async" loading="lazy" src="https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=600&q=80" alt="Technology" onerror="this.onerror=null;this.src='data:image/svg+xml;charset=UTF-8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%271200%27 height=%27800%27 viewBox=%270 0 1200 800%27%3E%3Crect width=%271200%27 height=%27800%27 fill=%27%23e9eef5%27/%3E%3Ctext x=%2750%25%27 y=%2750%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27%236b7280%27 font-family=%27Arial,Helvetica,sans-serif%27 font-size=%2742%27%3Eimage unavailable%3C/text%3E%3C/svg%3E'">
+        <div class="pillar-body">
+          <div class="pillar-num">04 — Technology</div>
+          <h3>Computer Science AI</h3>
+          <p>Our coding pathways — from web development to machine learning — prepare students for the digital economy of tomorrow.</p>
+        </div>
+      </div>
+      <div class="pillar">
+        <img referrerpolicy="no-referrer" decoding="async" loading="lazy" src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=600&q=80" alt="Languages" onerror="this.onerror=null;this.src='data:image/svg+xml;charset=UTF-8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%271200%27 height=%27800%27 viewBox=%270 0 1200 800%27%3E%3Crect width=%271200%27 height=%27800%27 fill=%27%23e9eef5%27/%3E%3Ctext x=%2750%25%27 y=%2750%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27%236b7280%27 font-family=%27Arial,Helvetica,sans-serif%27 font-size=%2742%27%3Eimage unavailable%3C/text%3E%3C/svg%3E'">
+        <div class="pillar-body">
+          <div class="pillar-num">05 — Global</div>
+          <h3>World Languages IB</h3>
+          <p>Six world languages, Model UN, and an International Baccalaureate Diploma pathway for globally-minded, culturally fluent students.</p>
+        </div>
+      </div>
+      <div class="pillar">
+        <img referrerpolicy="no-referrer" decoding="async" loading="lazy" src="https://images.unsplash.com/photo-1559027615-cd4628902d4a?w=600&q=80" alt="Leadership" onerror="this.onerror=null;this.src='data:image/svg+xml;charset=UTF-8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%271200%27 height=%27800%27 viewBox=%270 0 1200 800%27%3E%3Crect width=%271200%27 height=%27800%27 fill=%27%23e9eef5%27/%3E%3Ctext x=%2750%25%27 y=%2750%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27%236b7280%27 font-family=%27Arial,Helvetica,sans-serif%27 font-size=%2742%27%3Eimage unavailable%3C/text%3E%3C/svg%3E'">
+        <div class="pillar-body">
+          <div class="pillar-num">06 — Leadership</div>
+          <h3>Civic Student Leadership</h3>
+          <p>ASB, National Honor Society, and service-learning academies build the next generation of community leaders — starting in ninth grade.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="athletics">
+  <div class="section-wrap">
+    <div class="section-label" style="color: rgba(255,255,255,0.5);">Ram Nation</div>
+    <h2 class="section-heading">Championship Culture</h2>
+    <p class="section-sub">Riverside Rams athletics is more than winning — it's about forging character, discipline, and lifelong competitive spirit across 28 varsity sports.</p>
+    <div class="ath-grid">
+      <div class="ath-img">
+        <img referrerpolicy="no-referrer" decoding="async" loading="lazy" src="https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=800&q=80" alt="Athletics" onerror="this.onerror=null;this.src='data:image/svg+xml;charset=UTF-8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%271200%27 height=%27800%27 viewBox=%270 0 1200 800%27%3E%3Crect width=%271200%27 height=%27800%27 fill=%27%23e9eef5%27/%3E%3Ctext x=%2750%25%27 y=%2750%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27%236b7280%27 font-family=%27Arial,Helvetica,sans-serif%27 font-size=%2742%27%3Eimage unavailable%3C/text%3E%3C/svg%3E'">
+      </div>
+      <div class="ath-stats">
+        <div class="ath-stat-item">
+          <h3>3× State</h3>
+          <p>Football Championship — 2022, 2023, 2024</p>
+        </div>
+        <div class="ath-stat-item">
+          <h3>28 Sports</h3>
+          <p>Varsity Programs Across Fall, Winter & Spring</p>
+        </div>
+        <div class="ath-stat-item">
+          <h3>94%</h3>
+          <p>Student Athletes Maintain a 3.0+ GPA</p>
+        </div>
+        <div class="ath-stat-item">
+          <h3>$1.1M</h3>
+          <p>In Athletic Scholarships Awarded — Class of 2025</p>
+        </div>
+        <a href="#contact" class="btn-gold" style="margin-top: 8px; text-align: center; display: block;">View Athletic Schedule</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="news">
+  <div class="section-wrap">
+    <div class="section-label">Latest from RHS</div>
+    <h2 class="section-heading">News & Announcements</h2>
+    <div class="news-featured">
+      <div class="news-featured-img">
+        <img referrerpolicy="no-referrer" decoding="async" loading="lazy" src="https://images.unsplash.com/photo-1546410531-bb4caa6b424d?w=800&q=80" alt="Scholarship" onerror="this.onerror=null;this.src='data:image/svg+xml;charset=UTF-8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%271200%27 height=%27800%27 viewBox=%270 0 1200 800%27%3E%3Crect width=%271200%27 height=%27800%27 fill=%27%23e9eef5%27/%3E%3Ctext x=%2750%25%27 y=%2750%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27%236b7280%27 font-family=%27Arial,Helvetica,sans-serif%27 font-size=%2742%27%3Eimage unavailable%3C/text%3E%3C/svg%3E'">
+      </div>
+      <div class="news-featured-body">
+        <div class="news-tag">🎓 Featured Story — May 30, 2025</div>
+        <h3>Class of 2025 Sets All-Time Record with $4.2 Million in College Scholarships</h3>
+        <p>This year's graduating class shattered every previous milestone, earning scholarships from over 80 universities nationwide — including Stanford, UCLA, USC, and Notre Dame. The achievement reflects years of mentorship, relentless preparation, and the grit of 612 extraordinary young people.</p>
+        <a href="#" class="read-more">Read Full Story →</a>
+      </div>
+    </div>
+    <div class="news-grid">
+      <div class="news-card">
+        <img referrerpolicy="no-referrer" decoding="async" loading="lazy" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&q=80" alt="Science" onerror="this.onerror=null;this.src='data:image/svg+xml;charset=UTF-8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%271200%27 height=%27800%27 viewBox=%270 0 1200 800%27%3E%3Crect width=%271200%27 height=%27800%27 fill=%27%23e9eef5%27/%3E%3Ctext x=%2750%25%27 y=%2750%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27%236b7280%27 font-family=%27Arial,Helvetica,sans-serif%27 font-size=%2742%27%3Eimage unavailable%3C/text%3E%3C/svg%3E'">
+        <div class="news-card-body">
+          <div class="news-tag">🔬 STEM</div>
+          <h4>Two Sophomores Take Gold at Regional Science Olympiad</h4>
+          <p>Naomi Park and David Osei claimed first and second place, earning a national berth in June.</p>
+          <div class="news-meta">May 21, 2025</div>
+        </div>
+      </div>
+      <div class="news-card">
+        <img referrerpolicy="no-referrer" decoding="async" loading="lazy" src="https://images.unsplash.com/photo-1514320291840-2e0a9bf2a9ae?w=400&q=80" alt="Music" onerror="this.onerror=null;this.src='data:image/svg+xml;charset=UTF-8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%271200%27 height=%27800%27 viewBox=%270 0 1200 800%27%3E%3Crect width=%271200%27 height=%27800%27 fill=%27%23e9eef5%27/%3E%3Ctext x=%2750%25%27 y=%2750%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27%236b7280%27 font-family=%27Arial,Helvetica,sans-serif%27 font-size=%2742%27%3Eimage unavailable%3C/text%3E%3C/svg%3E'">
+        <div class="news-card-body">
+          <div class="news-tag">🎵 Fine Arts</div>
+          <h4>Concert Band Invited to National Music Educators Festival in Nashville</h4>
+          <p>Our award-winning band will represent California on a national stage this August.</p>
+          <div class="news-meta">May 15, 2025</div>
+        </div>
+      </div>
+      <div class="news-card">
+        <img referrerpolicy="no-referrer" decoding="async" loading="lazy" src="https://images.unsplash.com/photo-1559027615-cd4628902d4a?w=400&q=80" alt="Service" onerror="this.onerror=null;this.src='data:image/svg+xml;charset=UTF-8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%271200%27 height=%27800%27 viewBox=%270 0 1200 800%27%3E%3Crect width=%271200%27 height=%27800%27 fill=%27%23e9eef5%27/%3E%3Ctext x=%2750%25%27 y=%2750%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27%236b7280%27 font-family=%27Arial,Helvetica,sans-serif%27 font-size=%2742%27%3Eimage unavailable%3C/text%3E%3C/svg%3E'">
+        <div class="news-card-body">
+          <div class="news-tag">🤝 Community</div>
+          <h4>RHS Students Log Over 12,000 Community Service Hours in 2024–25</h4>
+          <p>Partnering with 34 local nonprofits, our students gave back in record-breaking numbers.</p>
+          <div class="news-meta">May 9, 2025</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="events">
+  <div class="section-wrap">
+    <div class="section-label">Calendar</div>
+    <h2 class="section-heading">Upcoming Events</h2>
+    <div class="events-layout">
+      <div class="events-list">
+        <a href="#" class="event-row">
+          <div class="event-date-box"><span class="mo">Jun</span><span class="dy">6</span></div>
+          <div class="event-info">
+            <h4>Class of 2025 Graduation Ceremony</h4>
+            <p>Millbrook Sports Arena — Families welcome. Doors open one hour early.</p>
+            <div class="event-time">4:00 PM – 7:00 PM</div>
+          </div>
+        </a>
+        <a href="#" class="event-row">
+          <div class="event-date-box"><span class="mo">Jun</span><span class="dy">9</span></div>
+          <div class="event-info">
+            <h4>Final Examinations Begin — All Grade Levels</h4>
+            <p>Study guides available in the student portal. Schedule posted in the main office.</p>
+            <div class="event-time">7:45 AM – 12:30 PM</div>
+          </div>
+        </a>
+        <a href="#" class="event-row">
+          <div class="event-date-box"><span class="mo">Jun</span><span class="dy">14</span></div>
+          <div class="event-info">
+            <h4>Summer Bridge Program Orientation</h4>
+            <p>Incoming freshmen orientation for the 6-week Summer Bridge academic prep program.</p>
+            <div class="event-time">9:00 AM – 12:00 PM</div>
+          </div>
+        </a>
+        <a href="#" class="event-row">
+          <div class="event-date-box"><span class="mo">Aug</span><span class="dy">12</span></div>
+          <div class="event-info">
+            <h4>Back-to-School Night & Campus Open House</h4>
+            <p>Meet teachers, explore classrooms, and learn about 2025–26 programs. Refreshments served.</p>
+            <div class="event-time">5:30 PM – 8:00 PM</div>
+          </div>
+        </a>
+        <a href="#" class="event-row">
+          <div class="event-date-box"><span class="mo">Aug</span><span class="dy">18</span></div>
+          <div class="event-info">
+            <h4>First Day of School — 2025–26 Academic Year</h4>
+            <p>Welcome back, Rams! See updated bell schedule in the portal.</p>
+            <div class="event-time">7:45 AM – 3:10 PM</div>
+          </div>
+        </a>
+      </div>
+      <div class="events-sidebar-widget">
+        <h3>Quick Links</h3>
+        <a href="#" class="quick-link">Student Portal Login</a>
+        <a href="#" class="quick-link">Bus Routes & Schedules</a>
+        <a href="#" class="quick-link">Cafeteria Menu</a>
+        <a href="#" class="quick-link">Library & Digital Resources</a>
+        <a href="#" class="quick-link">Counseling & Support</a>
+        <a href="#" class="quick-link">Report an Absence</a>
+        <a href="#" class="quick-link">Athletics Schedule</a>
+        <a href="#" class="quick-link">2025–26 Course Registration</a>
+        <a href="#contact" class="btn-gold" style="display: block; text-align: center; margin-top: 2rem;">Contact the School</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="contact">
+  <div class="section-wrap">
+    <div class="section-label">Get in Touch</div>
+    <h2 class="section-heading">Contact & Connect</h2>
+    <div class="contact-grid">
+      <div class="contact-info">
+        <p>We'd love to hear from you — whether you're a prospective family, a current parent, a student, or a community partner. Our team is here to help Monday through Friday.</p>
+        <div class="contact-detail">
+          <div class="contact-row">
+            <div class="contact-icon">
+              <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+            </div>
+            <div><h5>Address</h5><p>400 Riverside Drive<br>Millbrook, CA 92110</p></div>
+          </div>
+          <div class="contact-row">
+            <div class="contact-icon">
+              <svg viewBox="0 0 24 24"><path d="M6.62 10.79c1.44 2.83 3.76 5.15 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>
+            </div>
+            <div><h5>Phone</h5><p>(714) 555-0192<br>Fax: (714) 555-0194</p></div>
+          </div>
+          <div class="contact-row">
+            <div class="contact-icon">
+              <svg viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+            </div>
+            <div><h5>Email</h5><p>info@riversidehigh.edu<br>admissions@riversidehigh.edu</p></div>
+          </div>
+          <div class="contact-row">
+            <div class="contact-icon">
+              <svg viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67V7z"/></svg>
+            </div>
+            <div><h5>Office Hours</h5><p>Monday – Friday<br>7:00 AM – 4:30 PM</p></div>
+          </div>
+        </div>
+        <div class="social-row">
+          <a href="https://www.facebook.com/RiversideHS/" class="social-btn">
+            <svg viewBox="0 0 24 24"><path d="M24 12.07C24 5.41 18.63 0 12 0S0 5.41 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.04V9.41c0-3.02 1.8-4.7 4.54-4.7 1.31 0 2.68.24 2.68.24v2.97h-1.5c-1.5 0-1.96.93-1.96 1.89v2.26h3.32l-.53 3.49h-2.79V24C19.61 23.1 24 18.1 24 12.07z"/></svg>
+            Facebook
+          </a>
+          <a href="https://x.com/riversidelcps" class="social-btn">
+            <svg viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+            Twitter/X
+          </a>
+          <a href="https://www.instagram.com/riversidedpsnc/" class="social-btn">
+            <svg viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+            Instagram
+          </a>
+        </div>
+      </div>
+      <div class="contact-form-side">
+        <h3>Send Us a Message</h3>
+        <div class="form-row">
+          <div class="form-group"><label>First Name</label><input type="text" placeholder="Jane"></div>
+          <div class="form-group"><label>Last Name</label><input type="text" placeholder="Smith"></div>
+        </div>
+        <div class="form-group"><label>Email Address</label><input type="email" placeholder="jane@email.com"></div>
+        <div class="form-group"><label>I Am A…</label>
+          <select>
+            <option>Prospective Parent</option>
+            <option>Current Parent</option>
+            <option>Student</option>
+            <option>Alumni</option>
+            <option>Community Partner</option>
+            <option>Media</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Message</label><textarea placeholder="How can we help you?"></textarea></div>
+        <button class="submit-btn">Send Message</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <h2>Riverside High School</h2>
+      <p>Shaping minds and building character in Millbrook, California since 1952. Home of the Rams.</p>
+      <div class="footer-socials">
+        <a href="https://www.facebook.com/RiversideHS/" class="footer-social-icon" title="Facebook">
+          <svg viewBox="0 0 24 24"><path d="M24 12.07C24 5.41 18.63 0 12 0S0 5.41 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.04V9.41c0-3.02 1.8-.93-1.96 1.89v2.26h3.32l-.53 3.49h-2.79V24C19.61 23.1 24 18.1 24 12.07z"/>
+</svg>
+        Facebook
+      </a>
+    </div>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    let clickCount = 0;
+    let loaded = false;
+
+    function activatePenguin() {
+      if (loaded) return;
+      loaded = true;
+      document.removeEventListener("click", onClick);
+
+      fetch("penguin.html", { cache: "no-store" })
+        .then(function (res) {
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          return res.text();
+        })
+        .then(function (html) {
+          var doc = new DOMParser().parseFromString(html, "text/html");
+
+          // Rebuild <head> wholesale (metas, favicon, fonts, stylesheets,
+          // and the script tags — copied inert here, executed below).
+          var head = document.head;
+          while (head.firstChild) head.removeChild(head.firstChild);
+          Array.prototype.slice.call(doc.head.childNodes).forEach(function (
+            node
+          ) {
+            head.appendChild(document.importNode(node, true));
+          });
+
+          // Replace body content entirely
+          document.body.innerHTML = "";
+          Array.prototype.slice.call(doc.body.childNodes).forEach(function (
+            node
+          ) {
+            document.body.appendChild(document.importNode(node, true));
+          });
+
+          // Imported/copied <script> elements NEVER execute. Re-create every
+          // one in document order, waiting for each external file to load —
+          // this reproduces native blocking/defer semantics so dependencies
+          // are ready before what needs them runs
+          // (gsap/snowflakes/scramjet -> BareMux module -> script.js).
+          var pending = Array.prototype.slice.call(
+            document.querySelectorAll("script")
+          );
+          var idx = 0;
+
+          function loadNext() {
+            if (idx >= pending.length) return Promise.resolve();
+            var old = pending[idx++];
+            return new Promise(function (resolve) {
+              var s = document.createElement("script");
+              Array.prototype.slice.call(old.attributes).forEach(function (a) {
+                s.setAttribute(a.name, a.value);
+              });
+              if (old.src) {
+                s.async = false;
+                s.onload = function () {
+                  resolve();
+                };
+                s.onerror = function () {
+                  console.warn("[penguin] script failed:", old.src);
+                  resolve();
+                };
+              } else {
+                s.textContent = old.textContent;
+              }
+              old.parentNode.replaceChild(s, old);
+              if (!old.src) resolve(); // inline runs synchronously
+            }).then(loadNext);
+          }
+
+          // Update the URL immediately, BEFORE penguin's scripts boot:
+          // proxy frameworks like scramjet wrap/patch the history API, so
+          // use the pristine native API while we still have it.
+          try {
+            if (typeof history.replaceState === "function") {
+              history.replaceState(null, "", "penguin.html");
+            }
+          } catch (e) {}
+
+          return loadNext();
+        })
+        .then(function () {
+          // Dynamically injected scripts missed the page's lifecycle events
+          // (script.js boots inside DOMContentLoaded), so re-fire them now.
+          try {
+            document.dispatchEvent(new Event("DOMContentLoaded"));
+            window.dispatchEvent(new Event("load"));
+          } catch (e) {}
+          window.scrollTo(0, 0);
+        })
+        .catch(function (err) {
+          console.error("[penguin] failed to load:", err);
+          loaded = false;
+          clickCount = 0;
+          document.addEventListener("click", onClick);
+        });
+    }
+
+    function onClick() {
+      if (loaded || clickCount >= 5) return;
+      clickCount++;
+      if (clickCount >= 5) activatePenguin();
+    }
+
+    document.addEventListener("click", onClick);
+  })();
+</script>
+
+</body>
 </html>

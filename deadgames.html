@@ -1,0 +1,804 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Games</title>
+    <link rel="icon" href="data:," />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=parkinsans:wght@300..800&family=jetbrains+mono:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --primary-color: #ffffff;
+        --primary-hover: #e5e5e5;
+        --primary-dark: #0a0a0a;
+        --primary-light: #737373;
+        --text-color: #fafafa;
+        --text-muted: #a3a3a3;
+        --background-color: #000000;
+        --card-bg: rgba(23, 23, 23, 0.8);
+        --card-border: rgba(255, 255, 255, 0.08);
+        --shadow: rgba(0, 0, 0, 0.8);
+        --popup-bg: rgba(10, 10, 10, 0.98);
+        --header-bg: rgba(0, 0, 0, 0.85);
+        --header-color: #ffffff;
+        --accent-glow: rgba(255, 255, 255, 0.15);
+        --radius-lg: 16px;
+        --radius-md: 12px;
+        --glass-border: rgba(255, 255, 255, 0.06);
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: #fff0;
+      }
+      body {
+        font-family: "Parkinsans", "Inter", system-ui, sans-serif;
+        background-color: var(--background-color);
+        background-image:
+          linear-gradient(rgb(255 255 255 / 0.03) 1px, transparent 1px),
+          linear-gradient(90deg, rgb(255 255 255 / 0.03) 1px, transparent 1px);
+        background-size: 50px 50px;
+        color: var(--text-color);
+        line-height: 1.6;
+        min-height: 100vh;
+        overflow-x: hidden;
+      }
+      body::before {
+        content: "";
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        opacity: 0.03;
+        pointer-events: none;
+        z-index: -1;
+      }
+      header {
+        background: var(--header-bg);
+        backdrop-filter: blur(20px) saturate(180%);
+        -webkit-backdrop-filter: blur(20px) saturate(180%);
+        color: var(--header-color);
+        padding: 0.75rem 1rem;
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        border-bottom: 1px solid var(--glass-border);
+      }
+      .header-content {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        max-width: 1400px;
+        margin: 0 auto;
+        gap: 1.5rem;
+      }
+      .logo {
+        font-size: 1.7rem;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        letter-spacing: -0.5px;
+        cursor: pointer;
+        flex-shrink: 0;
+        color: #fff;
+        transition: opacity 0.3s ease;
+      }
+      .logo:hover {
+        opacity: 0.8;
+      }
+      .logo i {
+        color: #fff;
+        font-size: 1.3rem;
+      }
+      .search-container {
+        display: flex;
+        gap: 10px;
+        flex: 1;
+        max-width: 700px;
+      }
+      #searchBar {
+        padding: 0.8rem 1.25rem;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--glass-border);
+        flex-grow: 1;
+        font-size: 15px;
+        background: rgb(255 255 255 / 0.03);
+        color: #fff;
+        transition: all 0.3s ease;
+      }
+      #searchBar:focus {
+        outline: none;
+        background: rgb(255 255 255 / 0.06);
+        border-color: rgb(255 255 255 / 0.2);
+        box-shadow: 0 0 0 3px rgb(255 255 255 / 0.05);
+      }
+      #searchBar::placeholder {
+        color: #525252;
+      }
+      #sortOptions {
+        padding: 0.8rem 1.2rem;
+        border-radius: 12px;
+        border: 1px solid var(--glass-border);
+        font-size: 14px;
+        background: rgb(255 255 255 / 0.03);
+        color: #fff;
+        min-width: 140px;
+        cursor: pointer;
+        font-weight: 500;
+        transition: all 0.3s ease;
+      }
+      #sortOptions:hover {
+        background: rgb(255 255 255 / 0.06);
+        border-color: rgb(255 255 255 / 0.15);
+      }
+      #sortOptions:focus {
+        outline: none;
+        border-color: rgb(255 255 255 / 0.25);
+      }
+      #settings {
+        background: rgb(255 255 255 / 0.05);
+        border: 1px solid var(--glass-border);
+        color: #fff;
+        padding: 0.8rem 1.6rem;
+        border-radius: 12px;
+        cursor: pointer;
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        transition: all 0.3s ease;
+        font-weight: 600;
+      }
+      #settings:hover {
+        background: rgb(255 255 255 / 0.1);
+        border-color: rgb(255 255 255 / 0.2);
+        transform: translateY(-1px);
+      }
+      #settings i {
+        transition: transform 0.3s ease;
+      }
+      #settings:hover i {
+        transform: rotate(30deg);
+      }
+      .stats-bar {
+        padding: 0.75rem 1rem;
+        background: rgb(255 255 255 / 0.02);
+        border-bottom: 1px solid var(--glass-border);
+      }
+      .stats-content {
+        max-width: 1400px;
+        margin: 0 auto;
+        font-size: 0.875rem;
+        color: var(--text-muted);
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .stats-content::before {
+        content: "";
+        display: inline-block;
+        width: 6px;
+        height: 6px;
+        background: #fff;
+        border-radius: 50%;
+        opacity: 0.5;
+      }
+      main {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 1.5rem 1rem 4rem;
+      }
+      #container {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+        gap: 1.5rem;
+        margin-top: 2rem;
+      }
+      @media (min-width: 640px) {
+        #container {
+          grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        }
+      }
+      @media (min-width: 1024px) {
+        #container {
+          grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        }
+      }
+      .zone-item {
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+        cursor: pointer;
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        display: flex;
+        flex-direction: column;
+        position: relative;
+      }
+      .zone-item:hover {
+        transform: translateY(-6px);
+        border-color: rgb(255 255 255 / 0.15);
+        box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.8);
+      }
+      .zone-item.featured {
+        border: 1px solid rgb(255 255 255 / 0.25);
+      }
+      .zone-item.featured::before {
+        content: "FEATURED";
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        background: rgb(255 255 255 / 0.95);
+        color: #000;
+        padding: 4px 10px;
+        border-radius: 4px;
+        font-size: 0.6rem;
+        font-weight: 800;
+        z-index: 10;
+        letter-spacing: 0.5px;
+      }
+      .zone-item img {
+        width: 100%;
+        height: 180px;
+        object-fit: cover;
+        transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        display: block;
+      }
+      .zone-item:hover img {
+        transform: scale(1.08);
+      }
+      .zone-info {
+        padding: 1.25rem;
+        background: linear-gradient(to bottom, transparent, rgb(0 0 0 / 0.3));
+        position: relative;
+      }
+      .zone-name {
+        font-weight: 600;
+        font-size: 0.95rem;
+        color: #fff;
+        display: -webkit-box;
+        -webkit-line-clamp: 1;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        text-align: center;
+        letter-spacing: 0.3px;
+      }
+      #zoneViewer {
+        position: fixed;
+        inset: 0;
+        background-color: #000;
+        z-index: 10000;
+        display: none;
+        flex-direction: column;
+      }
+      .zone-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: rgb(10 10 10 / 0.98);
+        padding: 1rem 1.5rem;
+        border-bottom: 1px solid var(--glass-border);
+      }
+      .zone-title {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        margin-right: 1rem;
+      }
+      #zoneName {
+        font-size: 1.2rem;
+        font-weight: 700;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        color: #fff;
+      }
+      #zoneAuthor {
+        font-size: 0.8rem;
+        color: #737373;
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 4px;
+      }
+      #zoneAuthor i {
+        color: #fff;
+        font-size: 0.7rem;
+      }
+      .zone-controls {
+        display: flex;
+        gap: 8px;
+      }
+      .zone-controls button {
+        background: rgb(255 255 255 / 0.05);
+        border: 1px solid var(--glass-border);
+        color: #fff;
+        padding: 0.7rem 1rem;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 0.85rem;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        transition: all 0.3s ease;
+        font-weight: 500;
+      }
+      .zone-controls button:hover {
+        background: rgb(255 255 255 / 0.1);
+        border-color: rgb(255 255 255 / 0.2);
+        transform: translateY(-1px);
+      }
+      .zone-controls button span {
+        display: none;
+      }
+      @media (min-width: 1024px) {
+        .zone-controls button span {
+          display: inline;
+        }
+        .zone-controls {
+          gap: 10px;
+        }
+      }
+      .zone-controls button[style*="background: #7f1d1d"] {
+        background: rgb(255 255 255 / 0.1) !important;
+        border-color: rgb(255 255 255 / 0.2) !important;
+      }
+      .zone-controls button[style*="background: #7f1d1d"]:hover {
+        background: rgb(255 255 255 / 0.15) !important;
+        border-color: rgb(255 255 255 / 0.3) !important;
+      }
+      #zoneFrame {
+        flex-grow: 1;
+        border: none;
+        background: #fff;
+      }
+      .btn-group {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.75rem;
+      }
+      .btn {
+        padding: 0.9rem;
+        border-radius: var(--radius-md);
+        border: 1px solid #fff0;
+        font-size: 14px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        font-weight: 600;
+      }
+      .btn-primary {
+        background: #fff;
+        color: #000;
+      }
+      .btn-primary:hover {
+        background: #e5e5e5;
+        transform: translateY(-1px);
+      }
+      .btn-secondary {
+        background: rgb(255 255 255 / 0.05);
+        color: #fff;
+        border-color: var(--glass-border);
+      }
+      .btn-secondary:hover {
+        background: rgb(255 255 255 / 0.1);
+        border-color: rgb(255 255 255 / 0.15);
+      }
+      .loading {
+        grid-column: 1 / -1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 4rem 0;
+        color: #525252;
+      }
+      .loading i {
+        font-size: 2rem;
+        color: #fff;
+        margin-bottom: 1rem;
+        opacity: 0.5;
+        animation: spin 1s linear infinite;
+      }
+      @keyframes spin {
+        from {
+          transform: rotate(0deg);
+        }
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      footer {
+        text-align: center;
+        padding: 40px 20px;
+        color: #525252;
+        font-size: 0.8rem;
+        letter-spacing: 0.5px;
+        border-top: 1px solid var(--glass-border);
+        margin-top: 4rem;
+      }
+      ::-webkit-scrollbar {
+        width: 8px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #000;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #333;
+        border-radius: 4px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #444;
+      }
+      ::selection {
+        background: rgb(255 255 255 / 0.2);
+        color: #fff;
+      }
+      @media (max-width: 768px) {
+        .header-content {
+          flex-wrap: wrap;
+          gap: 1rem;
+        }
+        .search-container {
+          order: 3;
+          width: 100%;
+          max-width: none;
+        }
+        .logo {
+          font-size: 1.4rem;
+        }
+        #container {
+          grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+          gap: 1rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="header-content">
+        <div class="logo">
+          <i class="fa-solid fa-gamepad"></i>
+          <span>games</span>
+        </div>
+        <div class="search-container">
+          <input
+            type="text"
+            id="searchBar"
+            placeholder="search zones"
+            autocomplete="off"
+          />
+        </div>
+        <div id="sortOptions" style="display: none"></div>
+      </div>
+    </header>
+
+    <div class="stats-bar">
+      <div class="stats-content">
+        <span id="zoneCount">loading algebra lessons</span>
+      </div>
+    </div>
+
+    <main>
+      <div id="container" style="margin-top: 2rem">
+        <div class="loading">
+          <i class="fas fa-circle-notch fa-spin"></i>
+          <p>init</p>
+        </div>
+      </div>
+    </main>
+
+    <div id="zoneViewer">
+      <div class="zone-header">
+        <div class="zone-title">
+          <h2 id="zoneName">zone title</h2>
+          <a id="zoneAuthor" href="#" target="_blank">
+            <i class="fas fa-circle-check"></i>
+            <span></span>
+          </a>
+        </div>
+        <div class="zone-controls">
+          <button
+            onclick="document.getElementById('zoneFrame').requestFullscreen()"
+          >
+            <i class="fas fa-expand"></i> <span>fullscreen</span>
+          </button>
+          <button id="downloadGameBtn">
+            <i class="fas fa-download"></i> <span>save</span>
+          </button>
+          <button
+            onclick="kill_frame()"
+            style="background: #7f1d1d; border-color: #991b1b"
+          >
+            <i class="fas fa-times"></i> <span>close</span>
+          </button>
+        </div>
+      </div>
+      <iframe id="zoneFrame"></iframe>
+    </div>
+
+    <footer>games</footer>
+
+    <script src="https://cdn.jsdelivr.net/gh/luminsdk/script@latest/lumin.min.js"></script>
+    <script>
+      const SHUT_UP = {
+          ids: [],
+          names: [
+            "Soundboard",
+            "[!] COMMENTS",
+            "Geometry Dash Lite (REMAKE)",
+            "[!] SUGGEST GAMES .gg/D4c9VFYWyU",
+          ],
+        },
+        FORCE_EXTERNAL = ["[!] SUGGEST GAMES • Tiktok", "Upvote On UBGHUB!"],
+        ASSET_STATION = [
+          {
+            n: "gn-math",
+            z: "https://cdn.jsdelivr.net/gh/freebuisness/assets@main/zones.json",
+            c: "https://cdn.jsdelivr.net/gh/freebuisness/covers@main",
+            h: "https://cdn.jsdelivr.net/gh/freebuisness/html@main",
+          },
+        ];
+      let mapped = new Map(),
+        cache_main = [],
+        cache_v2 = [],
+        lumin_data = [],
+        hit_counts = {};
+      async function start_hub() {
+        try {
+          let e = await fetch_local_overrides(),
+            t = (
+              await Promise.all(ASSET_STATION.map((e) => pull_from_source(e)))
+            ).flat();
+          cache_main = filter_and_map([...e, ...t]).filter(
+            (e) => !is_on_shutup_list(e),
+          );
+          let n = await grab_v2_data();
+          if (
+            ((cache_v2 = filter_and_map(n).filter(
+              (e) => !is_on_shutup_list(e),
+            )),
+            "undefined" != typeof Lumin)
+          )
+            try {
+              await Lumin.init({ headless: !0 });
+              let a = await Lumin.getGames({ page: 1, limit: 500 });
+              lumin_data = a.games;
+            } catch (i) {
+              console.warn("Lumin service down.");
+            }
+          (await sync_popularity(),
+            render_main(cache_main, cache_v2, lumin_data));
+          let o = document.getElementById("zoneCount");
+          o &&
+            (o.innerText =
+              cache_main.length +
+              cache_v2.length +
+              lumin_data.length +
+              " quizzes loaded");
+        } catch (l) {
+          console.error("FATAL: Site failed to boot.", l);
+          let s = document.getElementById("container");
+          s &&
+            (s.innerHTML =
+              '<div class="err-box"><h3>Proxy Error</h3><p>Try refreshing.</p></div>');
+        }
+      }
+      function filter_and_map(e) {
+        let t = new Set(),
+          n = [];
+        return (
+          e.forEach((e) => {
+            t.has(e.zone.id) ||
+              (t.add(e.zone.id),
+              mapped.set(e.zone.id, e.source),
+              n.push(e.zone));
+          }),
+          n
+        );
+      }
+      async function pull_from_source(e) {
+        try {
+          let t = await fetch(e.z + "?nocache=" + Date.now()),
+            n = await t.json();
+          return n.map((t) => ({ zone: t, source: e }));
+        } catch (a) {
+          return [];
+        }
+      }
+      async function grab_v2_data() {
+        return new Promise((e) => {
+          let t = document.createElement("script");
+          ((t.src =
+            "https://cdn.jsdelivr.net/gh/NoseyGames/data@main/zonesv2.js"),
+            (t.onload = () => {
+              if ("undefined" == typeof files) return e([]);
+              let t = files.map((e) => ({
+                zone: {
+                  id: e,
+                  name: e
+                    .replace(/^cl-/, "")
+                    .replace(/-/g, " ")
+                    .split(" ")
+                    .map((e) => e.charAt(0).toUpperCase() + e.slice(1))
+                    .join(" "),
+                  author: "UGS",
+                  cover: `https://cdn.jsdelivr.net/gh/bubbls/ugs-singlefile/UGS-Files/${e}.png`,
+                  is_v2_type: !0,
+                },
+                source: ASSET_STATION[0],
+              }));
+              e(t);
+            }),
+            (t.onerror = () => e([])),
+            document.head.appendChild(t));
+        });
+      }
+      async function fetch_local_overrides() {
+        try {
+          let e = await fetch("/customzones.json?v=" + Math.random()),
+            t = await e.json();
+          return t.reverse().map((e) => ({
+            zone: { ...e, is_ext: !0 },
+            source: ASSET_STATION[0],
+          }));
+        } catch (n) {
+          return [];
+        }
+      }
+      function render_main(e, t, n) {
+        let a = document.getElementById("container");
+        if (!a) return;
+        a.innerHTML = "";
+        let i = document.createElement("div");
+        if ((a.appendChild(i), grid_loop(e, a), n && n.length > 0)) {
+          let o = document.createElement("div");
+          ((o.className = "lumin-header"),
+            (o.style =
+              "width:100%; text-align:center; padding: 30px 0; color: #444; grid-column: 1/-1; font-size: 0.8rem;"),
+            (o.textContent = "credits to https://luminsdk.com"),
+            a.appendChild(o),
+            n.forEach((e) => {
+              let t = document.createElement("div");
+              ((t.className = "zone-item"),
+                (t.onclick = () => Lumin.loadGame(e.id)));
+              let n = document.createElement("img");
+              ((n.loading = "lazy"),
+                (n.src = e.cachedCover || ""),
+                e.cachedCover ||
+                  Lumin.getImageUrl(e.image_token).then((t) => {
+                    ((n.src = t), (e.cachedCover = t));
+                  }),
+                (n.onerror = () => {
+                  n.style.display = "none";
+                }),
+                (t.innerHTML = `<div class="zone-info"><div class="zone-name">${e.name}</div></div>`),
+                t.prepend(n),
+                a.appendChild(t));
+            }));
+        }
+        grid_loop(t, a);
+      }
+      function grid_loop(e, t) {
+        e.forEach((e) => {
+          let n = document.createElement("div");
+          ((n.className = `zone-item ${e.featured ? "is-featured" : ""}`),
+            (n.onclick = () => load_game_frame(e)));
+          let a = document.createElement("img");
+          a.loading = "lazy";
+          let i = mapped.get(e.id) || ASSET_STATION[0];
+          ((a.src =
+            e.is_ext || e.is_v2_type
+              ? e.cover
+              : e.cover.replace("{COVER_URL}", i.c).replace("{HTML_URL}", i.h)),
+            (a.onerror = function () {
+              this.style.display = "none";
+            }),
+            (n.innerHTML = `<div class="zone-info"><div class="zone-name">${e.name}</div></div>`),
+            n.prepend(a),
+            t.appendChild(n));
+        });
+      }
+      function load_game_frame(e) {
+        if (FORCE_EXTERNAL.includes(e.name))
+          return window.open(e.url, "_blank");
+        let t = document.getElementById("zoneViewer"),
+          n = document.getElementById("zoneFrame"),
+          a = document.createElement("iframe");
+        ((a.id = "zoneFrame"),
+          (a.allowFullscreen = !0),
+          n.parentNode.replaceChild(a, n));
+        let i = "",
+          o = mapped.get(e.id) || ASSET_STATION[0];
+        (fetch(
+          (i = e.is_v2_type
+            ? `https://cdn.jsdelivr.net/gh/bubbls/ugs-singlefile/UGS-Files/${encodeURIComponent(e.id.endsWith(".html") ? e.id : e.id + ".html")}`
+            : e.is_ext
+              ? e.url
+              : e.url.replace("{HTML_URL}", o.h)),
+        )
+          .then((e) => e.text())
+          .then((e) => {
+            let t = new Blob([e], { type: "text/html" }),
+              n = URL.createObjectURL(t);
+            ((a.src = n), (a.onload = () => URL.revokeObjectURL(n)));
+          }),
+          (document.getElementById("zoneName").textContent = e.name),
+          (document.getElementById("zoneAuthor").innerHTML =
+            `<i class="fas fa-circle-check"></i> verfied by ${e.author}`));
+        let l = document.getElementById("downloadGameBtn");
+        (l &&
+          ((l.style.display = "gn-math" === o.n ? "inline-block" : "none"),
+          (l.onclick = () => force_download(i, e.name))),
+          (t.style.display = "flex"),
+          (document.body.style.overflow = "hidden"));
+      }
+      function kill_frame() {
+        ((document.getElementById("zoneViewer").style.display = "none"),
+          (document.getElementById("zoneFrame").src = "about:blank"),
+          (document.body.style.overflow = "auto"));
+      }
+      function force_download(e, t) {
+        fetch(e)
+          .then((e) => e.blob())
+          .then((e) => {
+            let n = URL.createObjectURL(e),
+              a = document.createElement("a");
+            ((a.href = n),
+              (a.download = t.replace(/\s+/g, "_") + ".html"),
+              a.click(),
+              URL.revokeObjectURL(n));
+          })
+          .catch((e) => alert("Couldnt download this one. Check console."));
+      }
+      function is_on_shutup_list(e) {
+        if (SHUT_UP.ids.includes(e.id)) return !0;
+        for (let t of SHUT_UP.names)
+          if (e.name.toLowerCase().includes(t.toLowerCase())) return !0;
+        return !1;
+      }
+      async function sync_popularity() {
+        try {
+          let e = await fetch(
+              "https://data.jsdelivr.net/v1/stats/packages/gh/freebuisness/html@main/files?period=year",
+            ),
+            t = await e.json();
+          t.forEach((e) => {
+            let t = e.name.match(/\/(\d+)\.html$/);
+            t && (hit_counts[parseInt(t[1])] = e.hits.total);
+          });
+        } catch (n) {}
+      }
+      const search = document.getElementById("searchBar");
+      (search &&
+        (search.oninput = (e) => {
+          let t = e.target.value.toLowerCase();
+          render_main(
+            cache_main.filter((e) => e.name.toLowerCase().includes(t)),
+            cache_v2.filter((e) => e.name.toLowerCase().includes(t)),
+            lumin_data.filter((e) => e.name.toLowerCase().includes(t)),
+          );
+        }),
+        (window.onkeydown = (e) => {
+          "Escape" === e.key && kill_frame();
+        }),
+        start_hub());
+    </script>
+  </body>
+</html>
